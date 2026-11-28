@@ -74,7 +74,7 @@ This adds 8 demo runners (handles `demo_…`, marked **Demo** in the feed) with 
 
 ### Friends and group-run invites
 
-- Create a **public card** on the Profile page: name, unique **@handle** (3 to 20 characters: `a-z 0-9 _`), emoji avatar, city, runner level and bio. It never contains email, health data, raw ECG or AI answers.
+- Create a **public card** on the Profile page: name, unique **@handle** (3 to 20 characters: `a-z 0-9 _`), illustrated avatar ([DiceBear](https://www.dicebear.com), CC0 styles drawn locally), city, runner level and bio. It never contains email, health data, raw ECG or AI answers.
 - **Search** by name or @handle prefix (10 results). **Settings → Who can find me** hides you from search (Everyone / Nobody). Friends and pending requests still see your card.
 - **Requests**: send, accept, decline, cancel, remove. A red badge in the menu counts open requests and invites.
 - **Group-run invites**: from the Team page, invite accepted friends. An invite lasts 2 hours. Accepting it joins that team, premium included, and leaves your current team (one team at a time). Location is still shared only with **Group run** on.
@@ -112,6 +112,14 @@ This adds 8 demo runners (handles `demo_…`, marked **Demo** in the feed) with 
 - The AI (cloud first, Gemini Nano as fallback) returns **strict JSON** segments: type, start minute, duration, heart-rate zone 1 to 5, pace hint and note. A validator checks a 5 to 10 minute warm-up, a 5 minute cool-down, water at least every 20 minutes (12 when above 28 °C or 70 % humidity), a rest stop above 60 minutes and no zone 4 or 5 in the heat. If the AI is missing or its plan breaks a rule, a **Rules plan** is used instead (badge shown).
 - **Live mode** (Live monitor, after **Start**): current segment, countdown, next segment, progress and time in zone. Voice cues in English, French or Arabic, never the same cue twice within 30 s. Heart rate above the zone for 20 s → "slow down" and 30 s more on the next walk or water stop. Skin temperature near its limit → "find shade" and an extra stop.
 - The run keeps the plan id and how well it was followed; that adds a small bonus to the rating. Plans can be saved and shared with friends. General guidance, not medical advice.
+
+### Smart shirt: design and order
+
+- **Smart shirt** page: a 3D model of the shirt (Three.js, loaded only when the page opens). Drag to turn it, jump to the front, back or side, or switch on **Show sensors** to see where the electrodes, controller and battery sit.
+- Options: shirt colour and trim colour (8 + 6 presets or any colour), round or V-neck, sleeveless, short or long sleeves, compression, regular or loose fit, sizes XS to XXL, sensor pack (Essential, Sport, Pro), a name and number printed on the back, and the chest logo. The draft is kept in the browser.
+- The price updates live (Moroccan dirhams, delivery 30 MAD, free from 1000 MAD). **Order this shirt** asks for name, phone and delivery address, then saves the order in `users/{uid}/orders`. The rules recompute the price, so a changed page can't send a wrong total. **Nothing is paid in the app**: the team calls to confirm, then payment is on delivery.
+- **My orders** shows the status live. The buyer can cancel while it is still *Received*. The PulseGuard team reads orders in the Firebase console (collection group `orders`) and moves the status on: `confirmed`, `making`, `shipped`, `delivered`.
+- The editable hardware layout for the team is in `hardware/smart-shirt-designer.html`.
 
 ### Discover and premium teams
 
@@ -222,6 +230,7 @@ For Gemini Nano: 22 GB free disk and a GPU with more than 4 GB VRAM (or 16 GB RA
 | `users/{uid}/badges/{id}` | unlocked badges |
 | `users/{uid}/public/records` | personal records |
 | `users/{uid}/runPlans/{id}` | saved run plans, optionally shared with friends |
+| `users/{uid}/orders/{id}` | smart-shirt orders: design, quantity, price, delivery address, status |
 | `challenges/{id}` | two friends, type, goal, days, rated, status, deadline, winner |
 | `challenges/{id}/results/{uid}` | each runner's own progress and the run that proves it |
 
@@ -293,6 +302,9 @@ src/achievements.js   badges and records (pure)
 src/badgesui.js       Records and Badges tabs
 src/runplan.js        rules plan, validator, live engine (pure)
 src/planui.js         Plan a run page and live mode
+src/order.js          shirt options, prices and delivery checks (pure)
+src/shop.js           Smart shirt page: customiser, order form, my orders
+src/shirt3d.js        3D shirt preview (Three.js, lazy-loaded)
 src/run.js            distance and pace
 scripts/seed-demo.mjs demo runners for the emulators
 src/social.js         handles, connections, search helpers

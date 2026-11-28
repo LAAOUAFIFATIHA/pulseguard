@@ -17,6 +17,7 @@ import { initPeople, profileTabs } from "./people.js";
 import { initCompete } from "./compete.js";
 import { initBadges } from "./badgesui.js";
 import { initPlanner } from "./planui.js";
+import { initShop } from "./shop.js";
 import { buildRun, maxHeartRate } from "./runsummary.js";
 import { saveRun, rateFinishedRun } from "./db.js";
 import { downsample } from "./feed.js";
@@ -184,6 +185,7 @@ const home = initHome();
 const ratingPage = initRating();
 const people = initPeople({ home });
 const compete = initCompete();
+const shop = initShop();
 profileTabs.challenge = compete.challenge;
 initBadges(profileTabs);
 const status = createStatus();
@@ -361,6 +363,7 @@ let current = null;
 initRouter({
   onEnter(route, param) {
     if (current === "history" && route !== "history") history.leavePage();
+    if (current === "shop" && route !== "shop") shop.leave();
     current = route;
     if (route === "history") history.enterPage();
     if (route === "team") team.enter().then(() => friends.renderTeamInvites());
@@ -374,6 +377,7 @@ initRouter({
     if (route === "runner" && param) people.enterRunner(param);
     if (route === "compete") compete.enter();
     if (route === "plan") planner.enter();
+    if (route === "shop") shop.enter();
     if (route === "profile") people.enterProfile();
     if (route === "settings") people.renderSettings();
   },

@@ -28,6 +28,49 @@ service cloud.firestore {
       return v is string && v.matches('^[A-HJ-NP-Z2-9]{8}$');
     }
 
+    // Same prices as src/order.js (MAD).
+    function shirtDesign(d) {
+      return d is map
+        && d.keys().hasOnly(['color', 'accent', 'size', 'fit', 'sleeves', 'collar', 'pack', 'name', 'number', 'logo'])
+        && d.keys().hasAll(['color', 'accent', 'size', 'fit', 'sleeves', 'collar', 'pack', 'name', 'number', 'logo'])
+        && d.color is string && d.color.matches('^#[0-9a-f]{6}$')
+        && d.accent is string && d.accent.matches('^#[0-9a-f]{6}$')
+        && d.size in ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+        && d.fit in ['compression', 'regular', 'loose']
+        && d.sleeves in ['sleeveless', 'short', 'long']
+        && d.collar in ['crew', 'v']
+        && d.pack in ['essential', 'sport', 'pro']
+        && d.name is string && d.name.matches("^[A-Z0-9 .'-]{0,12}$")
+        && (d.number == null || (d.number is int && d.number >= 0 && d.number <= 99))
+        && d.logo is bool;
+    }
+    function shirtPrice(d) {
+      return 590 + {'essential': 0, 'sport': 190, 'pro': 390}[d.pack]
+        + (d.sleeves == 'long' ? 40 : 0) + (d.name.size() > 0 ? 30 : 0) + (d.number != null ? 20 : 0);
+    }
+    function validOrder(o) {
+      return o.keys().hasOnly(['design', 'quantity', 'unitPrice', 'shipping', 'total', 'currency', 'delivery', 'note', 'email', 'status', 'createdAt'])
+        && o.keys().hasAll(['design', 'quantity', 'unitPrice', 'shipping', 'total', 'currency', 'delivery', 'note', 'email', 'status', 'createdAt'])
+        && shirtDesign(o.design)
+        && o.quantity is int && o.quantity >= 1 && o.quantity <= 5
+        && o.unitPrice == shirtPrice(o.design)
+        && o.shipping == (o.unitPrice * o.quantity >= 1000 ? 0 : 30)
+        && o.total == o.unitPrice * o.quantity + o.shipping
+        && o.currency == 'MAD'
+        && o.delivery is map
+        && o.delivery.keys().hasOnly(['fullName', 'phone', 'address', 'city', 'postalCode'])
+        && o.delivery.keys().hasAll(['fullName', 'phone', 'address', 'city', 'postalCode'])
+        && shortString(o.delivery.fullName, 60)
+        && o.delivery.phone is string && o.delivery.phone.matches('^[+]?[0-9 ()-]{8,20}$')
+        && shortString(o.delivery.address, 120)
+        && shortString(o.delivery.city, 40)
+        && o.delivery.postalCode is string && o.delivery.postalCode.size() <= 10
+        && o.note is string && o.note.size() <= 300
+        && o.email == request.auth.token.email
+        && o.status == 'received'
+        && o.createdAt == request.time;
+    }
+
     function validProfile(d) {
       return d.keys().hasOnly(['displayName', 'age', 'restingHr', 'role', 'sex', 'runner',
                                'heightCm', 'weightKg', 'teamId', 'consentAt', 'updatedAt'])
@@ -418,6 +461,17 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shared'])
           && request.resource.data.shared is bool;
+        allow delete: if isOwner(uid);
+      }
+
+      // Smart-shirt orders. The PulseGuard team reads and moves them on in the
+      // console; the buyer can only cancel one that is not confirmed yet.
+      match /orders/{oid} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validOrder(request.resource.data);
+        allow update: if isOwner(uid) && resource.data.status == 'received'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
         allow delete: if isOwner(uid);
       }
 

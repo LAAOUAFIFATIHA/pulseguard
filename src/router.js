@@ -9,6 +9,7 @@ const ROUTES = {
   rating: ["Rating", "Your rank, divisions and why your rating changed"],
   plan: ["Plan a run", "AI plan with warm-up, water stops and live voice cues"],
   compete: ["Compete", "Challenges, runners at your level and leaderboards"],
+  shop: ["Smart shirt", "Design your PulseGuard shirt in 3D and order it"],
   runner: ["Runner", "Profile, runs, records and badges"],
   profile: ["Profile", "Your status, thresholds and personal details"],
   settings: ["Settings", "Data, privacy and account"],

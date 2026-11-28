@@ -7,6 +7,7 @@ import {
 import { TYPES, describe, isExpired, progress, winner, outcome, canCreateRated, tooHard } from "./challenges.js";
 import { weekKey } from "./runsummary.js";
 import { formatKm } from "./run.js";
+import { avatarEl, avatarText } from "./avatars.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, className, text) => {
@@ -60,7 +61,7 @@ export function initCompete() {
     const li = el("li", "ch-row");
     const head = el("div", "ch-head");
     head.append(el("strong", null, describe(c)), el("span", `pill ${c.rated ? "ok" : "neutral"}`, c.rated ? "Rated" : "Friendly"));
-    li.append(head, el("p", "muted", `${c.names?.[c.from]?.avatar ?? ""} ${nameIn(c, c.from)} vs ${nameIn(c, c.users[1])} · ${c.days} day${c.days > 1 ? "s" : ""}`));
+    li.append(head, el("p", "muted", `${avatarText(c.names?.[c.from]?.avatar)}${nameIn(c, c.from)} vs ${nameIn(c, c.users[1])} · ${c.days} day${c.days > 1 ? "s" : ""}`));
     const acts = el("div", "actions");
 
     if (c.status === "pending") {
@@ -172,7 +173,7 @@ export function initCompete() {
   async function openDialog(friendUid, friendCard) {
     const friends = (await friendCards()).filter((c) => c.uid !== me());
     if (!friends.length) return alert("Challenges are between friends. Add a friend first.");
-    $("ch-friend").replaceChildren(...friends.map((f) => new Option(`${f.avatar} ${f.displayName} @${f.handle}`, f.uid)));
+    $("ch-friend").replaceChildren(...friends.map((f) => new Option(`${avatarText(f.avatar)}${f.displayName} @${f.handle}`, f.uid)));
     if (friendUid) $("ch-friend").value = friendUid;
     target = friendCard ?? null;
     $("ch-type").replaceChildren(...Object.entries(TYPES).map(([k, v]) => new Option(v.label, k)));
@@ -230,7 +231,8 @@ export function initCompete() {
         ...(list.length
           ? list.map((c) => {
               const li = el("li", "lb-row");
-              const n = el("strong", "link-name", `${c.avatar} ${c.displayName}`);
+              const n = el("strong", "link-name", c.displayName);
+              n.prepend(avatarEl("span", "lb-av", c.avatar));
               n.onclick = () => (location.hash = `#/runner/${c.uid}`);
               li.append(n, el("span", "muted", `@${c.handle} · ${c.city ?? ""}`), el("span", "rank-chip", `${c.rank} · ${c.rating}`));
               return li;
@@ -271,7 +273,8 @@ export function initCompete() {
       ...(list.length
         ? list.map((c, i) => {
             const li = el("li", `lb-row${c.uid === me() ? " me" : ""}`);
-            const n = el("strong", "link-name", `${c.avatar} ${c.displayName}`);
+            const n = el("strong", "link-name", c.displayName);
+              n.prepend(avatarEl("span", "lb-av", c.avatar));
             n.onclick = () => (location.hash = `#/runner/${c.uid}`);
             li.append(el("span", "lb-pos", `#${i + 1}`), n, el("span", "rank-chip", c.rank ?? "Rookie"), el("span", "lb-val", fmt(c)));
             return li;

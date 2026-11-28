@@ -1,0 +1,940 @@
+<title>PulseGuard Smart Shirt</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a 3D stage (the shirt) beside a work panel with tabs; stacks on phones. */
+:root {
+  --bg: #f6f2f1; --panel: #ffffff; --stage: #ebe4e3; --ink: #251a1c; --muted: #6f6264;
+  --line: #e4d9d9; --accent: #a8323e; --accent-ink: #ffffff; --soft: #f5e4e5; --ok: #2f7d55; --warn: #9a5b12;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141012; --panel: #1d1719; --stage: #191315; --ink: #f2eaeb; --muted: #a8999c;
+  --line: #392d30; --accent: #e3646f; --accent-ink: #1b0e10; --soft: #3a2227; --ok: #5cbc88; --warn: #e0a55a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141012; --panel: #1d1719; --stage: #191315; --ink: #f2eaeb; --muted: #a8999c;
+  --line: #392d30; --accent: #e3646f; --accent-ink: #1b0e10; --soft: #3a2227; --ok: #5cbc88; --warn: #e0a55a; color-scheme: dark }
+
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--body); }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr; gap: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.brand h1 { margin: 0; font: 600 20px/1.1 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
+.brand span { color: var(--muted); font-size: 13px; }
+.chip { font: 500 12px var(--mono); padding: 4px 10px; border-radius: 999px; background: var(--soft); color: var(--ink); white-space: nowrap; }
+.chip.ok::before { content: "●"; color: var(--ok); margin-right: 6px; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; min-height: 0; }
+.stage { position: relative; border-radius: 14px; overflow: hidden; background: var(--stage); min-height: 320px; border: 1px solid var(--line); }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.toolbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; pointer-events: none; }
+.toolbar > div { display: flex; gap: 4px; flex-wrap: wrap; pointer-events: auto; background: color-mix(in srgb, var(--panel) 88%, transparent); padding: 4px; border-radius: 10px; border: 1px solid var(--line); }
+.tb { border: 0; background: transparent; padding: 5px 9px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-weight: 500; }
+.tb:hover { background: var(--soft); }
+.tb[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.tb:disabled { opacity: .4; cursor: default; background: transparent; }
+.hint { position: absolute; left: 10px; bottom: 10px; right: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.tag { position: relative; top: -24px; font: 500 11px var(--body); padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--ink); border: 1px solid var(--line); white-space: nowrap; pointer-events: none; }
+.sel > .tag, .tag.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; border: 0; background: none; padding: 11px 6px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.pane { padding: 14px 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+h2 { margin: 0; font: 600 13px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.parts li button { width: 100%; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; text-align: left; background: none; border: 0; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.parts li button:hover { background: var(--soft); }
+.parts li button[aria-current="true"] { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.pside { font: 11px var(--mono); color: var(--muted); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > * { min-width: 0; }
+.grow { flex: 1; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.field input[type=text], .field select, select, input[type=text] { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
+.field input[type=range] { width: 100%; accent-color: var(--accent); }
+.val { font: 12px var(--mono); color: var(--ink); }
+input[type=color] { width: 40px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--bg); padding: 8px 12px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--accent); }
+.btn.wide { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 8px; }
+.btn.wide small { font: 11px var(--mono); color: inherit; opacity: .75; }
+.editor { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.where { font: 12px var(--mono); color: var(--muted); }
+.seg { display: inline-flex; align-self: flex-start; max-width: 100%; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: var(--bg); padding: 7px 12px; cursor: pointer; font-weight: 500; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 9px 10px; }
+.stat b { display: block; font: 600 17px var(--display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11.5px; color: var(--muted); }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+td.mono { font: 11.5px var(--mono); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.confirm { background: var(--soft); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 10px; font-weight: 500; font-size: 13px; z-index: 20; max-width: calc(100% - 32px); }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .stage { height: 62vh; min-height: 360px; }
+  .panel { overflow: visible; }
+  .pane { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>PulseGuard smart shirt</h1>
+      <span>3D layout of the sensors, controller, battery and conductive-thread wiring</span>
+    </div>
+    <span class="chip" id="save-chip">Loading…</span>
+  </header>
+
+  <main>
+    <section class="stage" id="stage" aria-label="3D view of the shirt">
+      <div class="loading" id="loading">Loading the 3D view…</div>
+      <div class="toolbar">
+        <div role="group" aria-label="Camera">
+          <button class="tb" data-view="front">Front</button>
+          <button class="tb" data-view="back">Back</button>
+          <button class="tb" data-view="left">Left</button>
+          <button class="tb" data-view="right">Right</button>
+        </div>
+        <div role="group" aria-label="Display">
+          <button class="tb" id="t-wires" aria-pressed="true">Wiring</button>
+          <button class="tb" id="t-labels" aria-pressed="true">Labels</button>
+          <button class="tb" id="t-xray" aria-pressed="false">See-through</button>
+          <button class="tb" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+          <button class="tb" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+        </div>
+      </div>
+      <p class="hint" id="hint">Drag a part to move it on the shirt. Drag empty space to turn the shirt, scroll or pinch to zoom.</p>
+    </section>
+
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-parts" aria-selected="true" aria-controls="pane-parts">Parts</button>
+        <button role="tab" id="tab-shirt" aria-selected="false" aria-controls="pane-shirt">Shirt</button>
+        <button role="tab" id="tab-export" aria-selected="false" aria-controls="pane-export">Export</button>
+      </div>
+
+      <div class="pane" id="pane-parts" role="tabpanel">
+        <div class="row">
+          <select id="add-kind" class="grow" aria-label="Part to add"></select>
+          <button class="btn primary" id="add-btn">Add part</button>
+        </div>
+        <ul class="parts" id="part-list"></ul>
+        <div class="editor" id="editor" hidden>
+          <div class="row"><h2 class="grow" id="ed-kind"></h2><span class="where" id="ed-where"></span></div>
+          <label class="field">Name <input type="text" id="ed-name" maxlength="40"></label>
+          <label class="field">Part number <input type="text" id="ed-part" maxlength="60"></label>
+          <div class="row">
+            <label class="field grow">Width <span class="val" id="ed-w-v"></span><input type="range" id="ed-w" min="3" max="80" step="1"></label>
+            <label class="field grow">Height <span class="val" id="ed-h-v"></span><input type="range" id="ed-h" min="3" max="80" step="1"></label>
+          </div>
+          <div class="row">
+            <label class="field grow">Rotation <span class="val" id="ed-rot-v"></span><input type="range" id="ed-rot" min="-180" max="180" step="5"></label>
+            <label class="field">Colour <input type="color" id="ed-color"></label>
+          </div>
+          <label class="field">Wired to <select id="ed-link"></select></label>
+          <div class="row">
+            <button class="btn" id="ed-dup">Duplicate</button>
+            <button class="btn danger" id="ed-del">Delete</button>
+            <span class="grow"></span>
+            <button class="btn" id="ed-close">Done</button>
+          </div>
+        </div>
+        <p class="note" id="parts-note">Pick a part in the list or click it on the shirt to change it.</p>
+      </div>
+
+      <div class="pane" id="pane-shirt" role="tabpanel" hidden>
+        <div class="field">Fabric colour
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div class="field">Size <div class="seg" id="seg-size"></div></div>
+        <div class="field">Fit <div class="seg" id="seg-fit"></div></div>
+        <div class="field">Sleeves <div class="seg" id="seg-sleeves"></div></div>
+        <label class="field">Fabric <input type="text" id="fabric" maxlength="80"></label>
+        <p class="note">A compression fit keeps the ECG electrodes and the skin-temperature sensor pressed on the skin. Loose fits give noisy ECG.</p>
+        <div id="reset-area">
+          <button class="btn danger" id="reset-btn">Start again from the default shirt</button>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-export" role="tabpanel" hidden>
+        <div class="stats">
+          <div class="stat"><b id="st-parts">0</b><span>parts</span></div>
+          <div class="stat"><b id="st-thread">0</b><span>cm of conductive thread</span></div>
+          <div class="stat"><b id="st-ecg">–</b><span>cm RA to LA electrode</span></div>
+        </div>
+        <button class="btn wide primary" id="ex-zip">3D model for Blender <small>.zip · GLB + OBJ</small></button>
+        <button class="btn wide" id="ex-png">Picture of this view <small>.png</small></button>
+        <button class="btn wide" id="ex-json">Design file <small>.json</small></button>
+        <label class="btn wide" for="import">Open a design file <small>.json</small></label>
+        <input type="file" id="import" accept=".json,application/json" hidden>
+        <h2>Bill of materials</h2>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Part</th><th>Part number</th><th class="num">Qty</th></tr></thead>
+          <tbody id="bom"></tbody>
+        </table></div>
+        <p class="note">Open the .glb file in Blender with File → Import → glTF 2.0. Sizes are in metres: the shirt is about 65 cm tall in size M.</p>
+      </div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
+
+const $ = (id) => document.getElementById(id);
+const DEG = Math.PI / 180;
+
+// ── Catalogue of parts (sizes in mm) ───────────────────────────────────────
+const KINDS = {
+  electrode: { label: "ECG electrode", shape: "disc", w: 30, h: 30, d: 1.5, color: "#c9cdd3", part: "Silver-plated knit pad, 30 mm" },
+  afe:       { label: "ECG front end", shape: "board", w: 35, h: 28, d: 4, color: "#1f6f4a", part: "AD8232 single-lead ECG module" },
+  mcu:       { label: "Controller", shape: "board", w: 26, h: 22, d: 4.5, color: "#22336b", part: "ESP32-S3 Mini (Wi-Fi + BLE)" },
+  imu:       { label: "Motion sensor", shape: "board", w: 16, h: 20, d: 3, color: "#5b2c70", part: "MPU-6050 6-axis IMU" },
+  temp:      { label: "Skin temperature", shape: "board", w: 12, h: 12, d: 2.5, color: "#8a5216", part: "MAX30205 (±0.1 °C)" },
+  humidity:  { label: "Humidity sensor", shape: "board", w: 14, h: 12, d: 2.5, color: "#16626d", part: "SHT40 humidity + temperature" },
+  battery:   { label: "Battery", shape: "pouch", w: 50, h: 34, d: 6, color: "#9aa4ae", part: "LiPo 3.7 V 1000 mAh" },
+  port:      { label: "Charging port", shape: "board", w: 12, h: 8, d: 4, color: "#3a3d42", part: "USB-C magnetic connector" },
+  led:       { label: "Status LED", shape: "led", w: 6, h: 6, d: 2, color: "#e0465a", part: "WS2812B RGB LED" },
+};
+
+// theta: angle around the body in degrees (0 = chest, 90 = wearer's left side, 180 = back)
+// t: 0 at the bottom hem, 1 at the collar (defaults give cm above the hem for size M)
+const DEFAULT = {
+  version: 1,
+  shirt: { color: "#2a2f3b", size: "M", fit: "compression", sleeves: "short", fabric: "Polyamide / elastane 80/20 compression knit" },
+  view: { wires: true, labels: true, xray: false },
+  parts: [
+    { id: "ra", kind: "electrode", name: "Electrode RA", theta: -26, cm: 44, link: "afe" },
+    { id: "la", kind: "electrode", name: "Electrode LA", theta: 26, cm: 44, link: "afe" },
+    { id: "rl", kind: "electrode", name: "Electrode RL (reference)", theta: -32, cm: 20, link: "afe" },
+    { id: "afe", kind: "afe", name: "ECG front end", theta: 0, cm: 34, link: "mcu" },
+    { id: "mcu", kind: "mcu", name: "Controller", theta: 180, cm: 12, link: "" },
+    { id: "bat", kind: "battery", name: "Battery", theta: 225, cm: 13, link: "mcu" },
+    { id: "usb", kind: "port", name: "Charging port", theta: 225, cm: 4, link: "bat" },
+    { id: "imu", kind: "imu", name: "Motion sensor", theta: 180, cm: 50, link: "mcu" },
+    { id: "hum", kind: "humidity", name: "Humidity sensor", theta: 180, cm: 32, link: "mcu" },
+    { id: "tmp", kind: "temp", name: "Skin temperature", theta: 90, cm: 45, link: "mcu" },
+    { id: "led", kind: "led", name: "Status LED", theta: 38, cm: 10, link: "mcu" },
+  ],
+};
+const COLORS = ["#2a2f3b", "#f2efe9", "#a8323e", "#1f4e79", "#2f6b4f", "#6b6f76", "#d9762b"];
+const SIZES = { S: 0.93, M: 1, L: 1.06, XL: 1.12 };
+const FITS = { compression: 0.94, regular: 1, loose: 1.1 };
+const SLEEVES = { sleeveless: 0, short: 0.2, long: 0.56 };
+
+function withDefaults(p) {
+  const k = KINDS[p.kind] ?? KINDS.mcu;
+  return { rot: 0, link: "", name: k.label, part: k.part, w: k.w, h: k.h, d: k.d, color: k.color, ...p };
+}
+const clone = (o) => JSON.parse(JSON.stringify(o));
+let state;
+function normalize(s) {
+  const d = clone(DEFAULT);
+  const out = { ...d, ...s, shirt: { ...d.shirt, ...(s.shirt || {}) }, view: { ...d.view, ...(s.view || {}) } };
+  out.parts = (Array.isArray(s.parts) ? s.parts : d.parts).filter((p) => p && KINDS[p.kind]).map(withDefaults)
+    .map((p) => { if (p.t == null) p.t = tFromHeightM((p.cm ?? 30) / 100); delete p.cm; return p; });
+  return out;
+}
+
+// ── Shirt surface (analytic, so parts sit exactly on the fabric) ───────────
+// Profile keyframes: half-width a, height y, half-depth b (metres, size M).
+const KEYS = [[0.255, 0, 0.15], [0.24, 0.24, 0.14], [0.262, 0.43, 0.155], [0.265, 0.52, 0.15],
+  [0.238, 0.585, 0.122], [0.17, 0.622, 0.1], [0.105, 0.64, 0.088]];
+const profileCurve = new THREE.CatmullRomCurve3(KEYS.map(([a, y, b]) => new THREE.Vector3(a, y, b)), false, "centripetal");
+const PROFILE = Array.from({ length: 401 }, (_, i) => profileCurve.getPoint(i / 400));
+const SUPER = 2.6;
+function tFromHeightM(y) { // size M, used for the default layout
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i <= 400; i++) { const d = Math.abs(PROFILE[i].y - y); if (d < bestD) { bestD = d; best = i; } }
+  return best / 400;
+}
+state = normalize(clone(DEFAULT));
+
+function dims() {
+  const s = SIZES[state.shirt.size] ?? 1, f = FITS[state.shirt.fit] ?? 1;
+  return { s, f };
+}
+function prof(t) {
+  const x = Math.min(1, Math.max(0, t)) * 400, i = Math.min(399, Math.floor(x)), u = x - i;
+  const p = PROFILE[i].clone().lerp(PROFILE[i + 1], u);
+  const { s, f } = dims();
+  return { a: p.x * s * f, y: p.y * s, b: p.z * s * f };
+}
+function radius(theta, a, b) {
+  const c = Math.abs(Math.cos(theta)) / b, n = Math.abs(Math.sin(theta)) / a;
+  return Math.pow(Math.pow(c, SUPER) + Math.pow(n, SUPER), -1 / SUPER);
+}
+function surface(thetaDeg, t) {
+  const th = thetaDeg * DEG, { a, y, b } = prof(t), r = radius(th, a, b);
+  // scooped neckline: lower at the front, a little at the back
+  const k = Math.max(0, (t - 0.88) / 0.12), c = Math.cos(th);
+  const dip = k * k * (c > 0 ? 0.045 * c * c : 0.012 * c * c) * (SIZES[state?.shirt.size] ?? 1);
+  return new THREE.Vector3(r * Math.sin(th), y - dip, r * Math.cos(th));
+}
+function normalAt(thetaDeg, t) {
+  const p = surface(thetaDeg, t);
+  const du = surface(thetaDeg + 0.5, t).sub(surface(thetaDeg - 0.5, t));
+  const dv = surface(thetaDeg, Math.min(1, t + 0.004)).sub(surface(thetaDeg, Math.max(0, t - 0.004)));
+  const n = new THREE.Vector3().crossVectors(du, dv).normalize();
+  if (n.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) n.negate();
+  return n;
+}
+function tFromY(y) {
+  const { s } = dims();
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i <= 400; i++) {
+    const d = Math.abs(PROFILE[i].y * s - y);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best / 400;
+}
+
+// ── Three.js scene ─────────────────────────────────────────────────────────
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+Object.assign(labelRenderer.domElement.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+stage.append(labelRenderer.domElement);
+$("loading").remove();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 20);
+camera.position.set(0.55, 0.25, 1.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.minDistance = 0.5;
+controls.maxDistance = 3.5;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f80, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(1.2, 1.6, 1.4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.7); rim.position.set(-1.3, 0.8, -1.5); scene.add(rim);
+
+const shirtGroup = new THREE.Group(); // everything that is exported
+shirtGroup.name = "PulseGuardSmartShirt";
+shirtGroup.position.y = -0.33;
+scene.add(shirtGroup);
+const labelGroup = new THREE.Group();
+labelGroup.position.y = -0.33;
+scene.add(labelGroup);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(0.5, 64), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.08 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.36; scene.add(ground);
+
+function applyTheme() {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--stage").trim() || "#ebe4e3";
+  scene.background = new THREE.Color(v);
+}
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+// Knit texture drawn on a canvas, used as a bump map.
+const knit = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#808080"; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 8) for (let x = 0; x < 128; x += 8) {
+    g.strokeStyle = "#c8c8c8"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x + 1, y + 1); g.lineTo(x + 4, y + 7); g.lineTo(x + 7, y + 1); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 10);
+  return tex;
+})();
+const fabric = new THREE.MeshStandardMaterial({ color: state.shirt.color, roughness: 0.92, metalness: 0, side: THREE.DoubleSide, bumpMap: knit, bumpScale: 0.6 });
+fabric.name = "Fabric";
+const ribMat = fabric.clone(); ribMat.name = "Rib";
+
+let torso = null;
+function torsoGeometry() {
+  const R = 90, S = 120, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= R; i++) {
+    const t = i / R;
+    for (let j = 0; j <= S; j++) {
+      const th = (j / S) * 360 - 180;
+      const p = surface(th, t);
+      pos.push(p.x, p.y, p.z); uv.push(j / S, t);
+    }
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) {
+    const a = i * (S + 1) + j, b = a + S + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function ring(t, tube) { // rib that follows the opening of the shirt at height t
+  const pts = Array.from({ length: 96 }, (_, i) => surface((i / 96) * 360 - 180, t));
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 192, tube, 8, true), ribMat);
+}
+function buildShirt() {
+  for (const c of [...shirtGroup.children]) if (c.userData.shirt) { shirtGroup.remove(c); c.geometry?.dispose(); }
+  const add = (m, name) => { m.userData.shirt = true; m.name = name; shirtGroup.add(m); return m; };
+  torso = add(new THREE.Mesh(torsoGeometry(), fabric), "Torso");
+  // collar and hem: thin rings that follow the elliptical openings
+  add(ring(1, 0.009), "Collar");
+  add(ring(0, 0.005), "Hem");
+  const len = SLEEVES[state.shirt.sleeves] ?? 0.2;
+  for (const side of [-1, 1]) {
+    const sh = surface(90 * side, 0.8);
+    if (!len) { // sleeveless: a rib around the armhole
+      const arm = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.008, 10, 48), ribMat);
+      arm.position.copy(sh).add(new THREE.Vector3(-0.012 * side, -0.06, 0)); arm.rotation.y = Math.PI / 2; arm.rotation.x = 0.15 * side;
+      add(arm, side < 0 ? "ArmholeRight" : "ArmholeLeft");
+      continue;
+    }
+    const { s, f } = dims();
+    const dir = new THREE.Vector3(0.8 * side, -0.6, 0).normalize();
+    const r0 = 0.092 * s * f, r1 = (len > 0.3 ? 0.045 : 0.074) * s * f, L = len * s;
+    const g = new THREE.CylinderGeometry(r0, r1, L, 48, 8, true);
+    g.translate(0, -L / 2, 0);
+    const sleeve = new THREE.Mesh(g, fabric);
+    sleeve.position.copy(sh).add(new THREE.Vector3(-0.06 * side, -0.01, 0));
+    sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+    add(sleeve, side < 0 ? "SleeveRight" : "SleeveLeft");
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(r1, 0.006, 8, 48), ribMat);
+    cuff.position.copy(sleeve.position).addScaledVector(dir, L);
+    cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+    add(cuff, side < 0 ? "CuffRight" : "CuffLeft");
+  }
+  fabric.color.set(state.shirt.color); ribMat.color.set(state.shirt.color).multiplyScalar(0.85);
+  const x = state.view.xray;
+  for (const m of [fabric, ribMat]) { m.transparent = x; m.opacity = x ? 0.35 : 1; m.depthWrite = !x; m.needsUpdate = true; }
+}
+
+// ── Parts ──────────────────────────────────────────────────────────────────
+const partObjects = new Map(); // id -> Group
+const labels = new Map();
+let wiresGroup = null;
+let selectedId = null;
+
+function partBasis(p) {
+  const n = normalAt(p.theta, p.t);
+  const up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize();
+  const x = new THREE.Vector3().crossVectors(up, n).normalize();
+  const m = new THREE.Matrix4().makeBasis(x, up, n);
+  const q = new THREE.Quaternion().setFromRotationMatrix(m);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (p.rot || 0) * DEG));
+  return { n, q };
+}
+function partMesh(p) {
+  const k = KINDS[p.kind], w = p.w / 1000, h = p.h / 1000, d = p.d / 1000;
+  const g = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: p.color, roughness: k.shape === "disc" ? 0.35 : 0.55, metalness: k.shape === "disc" || k.shape === "pouch" ? 0.6 : 0.1 });
+  if (k.shape === "disc") {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 40), body);
+    m.rotation.x = Math.PI / 2; g.add(m);
+    const snap = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 20), new THREE.MeshStandardMaterial({ color: 0x8d939a, metalness: 0.8, roughness: 0.3 }));
+    snap.rotation.x = Math.PI / 2; snap.position.z = d / 2 + 0.002; g.add(snap);
+    if (h !== w) g.scale.y = h / w;
+  } else if (k.shape === "led") {
+    g.add(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.0008), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.4 })));
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, h) * 0.32, 16, 12), new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.9 }));
+    lens.position.z = d / 2; g.add(lens);
+  } else {
+    const r = Math.min(w, h, d) * (k.shape === "pouch" ? 0.45 : 0.25);
+    g.add(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), body));
+    if (k.shape === "board") { // a chip on top of the board
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.42, h * 0.42, d * 0.35), new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.4 }));
+      chip.position.z = d / 2 + d * 0.17; g.add(chip);
+    }
+  }
+  g.traverse((o) => { if (o.isMesh) { o.userData.partId = p.id; o.name = p.name; } });
+  return g;
+}
+function placePart(g, p) {
+  const { n, q } = partBasis(p);
+  g.position.copy(surface(p.theta, p.t)).addScaledVector(n, p.d / 2000 + 0.0015);
+  g.quaternion.copy(q);
+}
+function wirePath(a, b) {
+  let d = ((b.theta - a.theta + 540) % 360) - 180; // shortest way around the body
+  const pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const s = i / 40, th = a.theta + d * s, t = a.t + (b.t - a.t) * s;
+    pts.push(surface(th, t).addScaledVector(normalAt(th, t), 0.003));
+  }
+  return pts;
+}
+function pathLength(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += pts[i].distanceTo(pts[i - 1]); return L; }
+
+let threadCm = 0;
+function buildParts() {
+  for (const g of partObjects.values()) { shirtGroup.remove(g); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
+  partObjects.clear();
+  for (const l of labels.values()) { labelGroup.remove(l); l.element.remove(); }
+  labels.clear();
+  for (const p of state.parts) {
+    const g = partMesh(p); g.name = p.name; placePart(g, p); shirtGroup.add(g); partObjects.set(p.id, g);
+    const el = document.createElement("div"), tag = document.createElement("span");
+    tag.className = "tag"; tag.textContent = p.name; el.append(tag);
+    if (p.id === selectedId) el.classList.add("sel");
+    const lab = new CSS2DObject(el); lab.position.copy(g.position); lab.visible = state.view.labels;
+    lab.userData.normal = normalAt(p.theta, p.t);
+    labelGroup.add(lab); labels.set(p.id, lab);
+  }
+  highlight();
+  buildWires();
+}
+function buildWires() {
+  if (wiresGroup) { shirtGroup.remove(wiresGroup); wiresGroup.traverse((o) => o.geometry?.dispose()); }
+  wiresGroup = new THREE.Group(); wiresGroup.name = "ConductiveThread";
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc0c6cc, metalness: 0.7, roughness: 0.35 });
+  mat.name = "SilverThread";
+  const byId = new Map(state.parts.map((p) => [p.id, p]));
+  let total = 0;
+  for (const p of state.parts) {
+    const to = byId.get(p.link);
+    if (!to || to === p) continue;
+    const pts = wirePath(p, to);
+    total += pathLength(pts);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.0016, 6), mat);
+    tube.name = `Thread ${p.name} to ${to.name}`;
+    wiresGroup.add(tube);
+  }
+  threadCm = total * 100;
+  wiresGroup.visible = state.view.wires;
+  shirtGroup.add(wiresGroup);
+}
+function highlight() {
+  for (const [id, g] of partObjects) g.traverse((o) => {
+    if (o.isMesh && o.material.emissive && !(KINDS[state.parts.find((p) => p.id === id)?.kind]?.shape === "led" && o.geometry.type === "SphereGeometry")) {
+      o.material.emissive.set(id === selectedId ? 0xe3646f : 0x000000);
+      o.material.emissiveIntensity = id === selectedId ? 0.55 : 0;
+    }
+  });
+  for (const [id, l] of labels) l.element.classList.toggle("sel", id === selectedId);
+}
+
+// ── Rendering loop ─────────────────────────────────────────────────────────
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / Math.max(1, r.height);
+  camera.fov = camera.aspect < 0.9 ? 46 : 35; // narrow screens: show the whole shirt
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+const toCam = new THREE.Vector3();
+function labelVisibility() { // hide labels of parts on the far side of the shirt
+  for (const [id, l] of labels) {
+    if (!state.view.labels) { l.visible = false; continue; }
+    toCam.copy(camera.position).sub(l.getWorldPosition(toCam.clone()));
+    l.visible = state.view.xray || toCam.dot(l.userData.normal) > 0;
+  }
+}
+renderer.setAnimationLoop(() => { controls.update(); labelVisibility(); renderer.render(scene, camera); labelRenderer.render(scene, camera); });
+
+const VIEWS = { front: [0, 0.12, 1.65], back: [0, 0.12, -1.65], left: [1.65, 0.12, 0], right: [-1.65, 0.12, 0] };
+let tween = null;
+function setView(name) {
+  const to = new THREE.Vector3(...VIEWS[name]), from = camera.position.clone();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { camera.position.copy(to); return; }
+  const t0 = performance.now(); cancelAnimationFrame(tween);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - k, 3);
+    camera.position.lerpVectors(from, to, e);
+    if (k < 1) tween = requestAnimationFrame(step);
+  };
+  tween = requestAnimationFrame(step);
+}
+document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+
+// ── Picking and dragging ───────────────────────────────────────────────────
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let dragging = null, moved = false, downAt = null;
+function pointer(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+}
+function pickPart() {
+  const meshes = []; for (const g of partObjects.values()) g.traverse((o) => o.isMesh && meshes.push(o));
+  const hit = ray.intersectObjects(meshes, false)[0];
+  return hit?.object.userData.partId ?? null;
+}
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  pointer(e); downAt = [e.clientX, e.clientY]; moved = false;
+  const id = pickPart();
+  if (id) {
+    dragging = id; controls.enabled = false;
+    renderer.domElement.setPointerCapture(e.pointerId);
+    select(id);
+  }
+});
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  pointer(e);
+  const hit = ray.intersectObject(torso, false)[0];
+  if (!hit) return;
+  const local = shirtGroup.worldToLocal(hit.point.clone());
+  const p = state.parts.find((q) => q.id === dragging);
+  p.theta = Math.round(Math.atan2(local.x, local.z) / DEG * 10) / 10;
+  p.t = Math.min(0.97, Math.max(0.03, tFromY(local.y)));
+  moved = true;
+  const g = partObjects.get(p.id); placePart(g, p); const lab = labels.get(p.id); lab.position.copy(g.position); lab.userData.normal = normalAt(p.theta, p.t);
+  buildWires(); showWhere(p);
+});
+function endDrag(e) {
+  if (dragging) {
+    controls.enabled = true;
+    if (moved) commit();
+    dragging = null;
+  } else if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) {
+    pointer(e); if (!pickPart()) select(null);
+  }
+  downAt = null;
+}
+renderer.domElement.addEventListener("pointerup", endDrag);
+renderer.domElement.addEventListener("pointercancel", endDrag);
+
+// ── Panel: parts ───────────────────────────────────────────────────────────
+for (const [k, v] of Object.entries(KINDS)) $("add-kind").append(new Option(v.label, k));
+$("add-btn").onclick = () => {
+  const kind = $("add-kind").value, id = kind + "-" + Math.random().toString(36).slice(2, 7);
+  const front = camera.position.z >= 0;
+  state.parts.push(withDefaults({ id, kind, theta: front ? 0 : 180, t: 0.55, link: kind === "mcu" ? "" : (state.parts.find((p) => p.kind === "mcu")?.id ?? "") }));
+  buildParts(); select(id); commit();
+};
+function sideOf(p) {
+  const th = ((p.theta % 360) + 540) % 360 - 180, a = Math.abs(th);
+  if (a <= 55) return "front"; if (a >= 125) return "back";
+  return th > 0 ? "left side" : "right side";
+}
+function heightCm(p) { return Math.round(surface(p.theta, p.t).y * 100); }
+function showWhere(p) { $("ed-where").textContent = `${sideOf(p)} · ${heightCm(p)} cm above hem`; }
+function renderList() {
+  const ul = $("part-list"); ul.replaceChildren();
+  for (const p of state.parts) {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.setAttribute("aria-current", String(p.id === selectedId));
+    const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = p.color;
+    const n = document.createElement("span"); n.className = "pname"; n.textContent = p.name;
+    const s = document.createElement("span"); s.className = "pside"; s.textContent = sideOf(p);
+    b.append(dot, n, s); b.onclick = () => select(p.id === selectedId ? null : p.id);
+    li.append(b); ul.append(li);
+  }
+}
+function select(id) {
+  selectedId = id; highlight(); renderList();
+  const p = state.parts.find((q) => q.id === id);
+  $("editor").hidden = !p; $("parts-note").hidden = !!p;
+  if (!p) return;
+  $("ed-kind").textContent = KINDS[p.kind].label;
+  $("ed-name").value = p.name; $("ed-part").value = p.part;
+  $("ed-w").value = p.w; $("ed-h").value = p.h; $("ed-rot").value = p.rot; $("ed-color").value = p.color;
+  $("ed-w-v").textContent = p.w + " mm"; $("ed-h-v").textContent = p.h + " mm"; $("ed-rot-v").textContent = p.rot + "°";
+  const link = $("ed-link"); link.replaceChildren(new Option("Not wired", ""));
+  for (const q of state.parts) if (q.id !== p.id) link.append(new Option(q.name, q.id));
+  link.value = p.link || "";
+  showWhere(p);
+}
+const cur = () => state.parts.find((q) => q.id === selectedId);
+function live(field, el, fmt, num = true) {
+  $(el).addEventListener("input", () => {
+    const p = cur(); if (!p) return;
+    p[field] = num ? Number($(el).value) : $(el).value;
+    if (fmt) $(el + "-v").textContent = fmt(p[field]);
+    if (field === "name") renderList();
+    buildParts();
+  });
+  $(el).addEventListener("change", commit);
+}
+live("w", "ed-w", (v) => v + " mm");
+live("h", "ed-h", (v) => v + " mm");
+live("rot", "ed-rot", (v) => v + "°");
+live("color", "ed-color", null, false);
+live("name", "ed-name", null, false);
+live("part", "ed-part", null, false);
+$("ed-link").onchange = () => { const p = cur(); if (p) { p.link = $("ed-link").value; buildWires(); commit(); } };
+$("ed-close").onclick = () => select(null);
+$("ed-del").onclick = () => {
+  const p = cur(); if (!p) return;
+  state.parts = state.parts.filter((q) => q.id !== p.id);
+  for (const q of state.parts) if (q.link === p.id) q.link = "";
+  select(null); buildParts(); commit(); toast(`${p.name} removed. Undo brings it back.`);
+};
+$("ed-dup").onclick = () => {
+  const p = cur(); if (!p) return;
+  const c = { ...clone(p), id: p.kind + "-" + Math.random().toString(36).slice(2, 7), name: p.name + " copy", theta: p.theta + 8 };
+  state.parts.push(c); buildParts(); select(c.id); commit();
+};
+
+// ── Panel: shirt ───────────────────────────────────────────────────────────
+function seg(id, options, key) {
+  const box = $(id); box.replaceChildren();
+  for (const [value, label] of options) {
+    const b = document.createElement("button"); b.textContent = label; b.type = "button";
+    b.setAttribute("aria-pressed", String(state.shirt[key] === value));
+    b.onclick = () => { state.shirt[key] = value; rebuildAll(); commit(); };
+    box.append(b);
+  }
+}
+function renderShirtPane() {
+  const sw = $("swatches"); sw.replaceChildren();
+  for (const c of COLORS) {
+    const b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.type = "button";
+    b.setAttribute("aria-label", "Fabric colour " + c); b.setAttribute("aria-pressed", String(state.shirt.color.toLowerCase() === c));
+    b.onclick = () => { state.shirt.color = c; buildShirt(); renderShirtPane(); commit(); };
+    sw.append(b);
+  }
+  const pick = document.createElement("input"); pick.type = "color"; pick.id = "shirt-color"; pick.value = state.shirt.color; pick.setAttribute("aria-label", "Custom fabric colour");
+  pick.oninput = () => { state.shirt.color = pick.value; fabric.color.set(pick.value); ribMat.color.set(pick.value).multiplyScalar(0.85); };
+  pick.onchange = () => { renderShirtPane(); commit(); };
+  sw.append(pick);
+  seg("seg-size", Object.keys(SIZES).map((s) => [s, s]), "size");
+  seg("seg-fit", [["compression", "Compression"], ["regular", "Regular"], ["loose", "Loose"]], "fit");
+  seg("seg-sleeves", [["sleeveless", "None"], ["short", "Short"], ["long", "Long"]], "sleeves");
+  $("fabric").value = state.shirt.fabric;
+}
+$("fabric").addEventListener("change", () => { state.shirt.fabric = $("fabric").value; commit(); });
+$("reset-btn").onclick = () => {
+  const area = $("reset-area"); area.replaceChildren();
+  const box = document.createElement("div"); box.className = "confirm";
+  const p = document.createElement("p"); p.className = "note"; p.textContent = "Replace your design with the default shirt? You can still undo it.";
+  const row = document.createElement("div"); row.className = "row";
+  const yes = document.createElement("button"); yes.className = "btn primary"; yes.textContent = "Replace";
+  const no = document.createElement("button"); no.className = "btn"; no.textContent = "Keep my design";
+  const restore = () => { area.replaceChildren($("reset-btn") || resetBtn); };
+  yes.onclick = () => { state = normalize(clone(DEFAULT)); select(null); rebuildAll(); commit(); restore(); toast("Default shirt restored"); };
+  no.onclick = restore;
+  row.append(yes, no); box.append(p, row); area.append(box);
+};
+const resetBtn = $("reset-btn");
+
+// ── Display toggles, tabs, undo ────────────────────────────────────────────
+function toggle(id, key, apply) {
+  $(id).onclick = () => { state.view[key] = !state.view[key]; $(id).setAttribute("aria-pressed", String(state.view[key])); apply(); save(); };
+}
+toggle("t-wires", "wires", () => (wiresGroup.visible = state.view.wires));
+toggle("t-labels", "labels", labelVisibility);
+toggle("t-xray", "xray", () => buildShirt());
+function syncToggles() { for (const [id, k] of [["t-wires", "wires"], ["t-labels", "labels"], ["t-xray", "xray"]]) $(id).setAttribute("aria-pressed", String(state.view[k])); }
+
+const tabs = ["parts", "shirt", "export"];
+for (const t of tabs) $("tab-" + t).onclick = () => {
+  for (const u of tabs) { $("tab-" + u).setAttribute("aria-selected", String(u === t)); $("pane-" + u).hidden = u !== t; }
+  if (t === "export") renderExport();
+};
+
+let history = [], future = [];
+let lastSnap = JSON.stringify(state);
+function commit() {
+  const snap = JSON.stringify(state);
+  if (snap === lastSnap) return;
+  history.push(lastSnap); if (history.length > 80) history.shift();
+  future = []; lastSnap = snap; dirty = true;
+  updateUndo(); save(); renderList(); renderExportIfOpen();
+}
+function restoreSnap(snap) {
+  state = normalize(JSON.parse(snap)); lastSnap = snap;
+  if (!state.parts.some((p) => p.id === selectedId)) selectedId = null;
+  rebuildAll(); select(selectedId); updateUndo(); save();
+}
+$("undo").onclick = () => { if (history.length) { future.push(lastSnap); restoreSnap(history.pop()); } };
+$("redo").onclick = () => { if (future.length) { history.push(lastSnap); restoreSnap(future.pop()); } };
+function updateUndo() { $("undo").disabled = !history.length; $("redo").disabled = !future.length; }
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea, select")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); (e.shiftKey ? $("redo") : $("undo")).click(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); $("redo").click(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && selectedId) $("ed-del").click();
+  if (e.key === "Escape") select(null);
+});
+
+function rebuildAll() { buildShirt(); buildParts(); renderShirtPane(); renderList(); syncToggles(); renderExportIfOpen(); }
+
+// ── Export ─────────────────────────────────────────────────────────────────
+function electrodeSpan() {
+  const ra = state.parts.find((p) => p.kind === "electrode" && /\bRA\b/.test(p.name));
+  const la = state.parts.find((p) => p.kind === "electrode" && /\bLA\b/.test(p.name));
+  if (!ra || !la) return null;
+  return Math.round(surface(ra.theta, ra.t).distanceTo(surface(la.theta, la.t)) * 100);
+}
+function renderExport() {
+  $("st-parts").textContent = state.parts.length;
+  $("st-thread").textContent = Math.round(threadCm);
+  const span = electrodeSpan(); $("st-ecg").textContent = span ?? "–";
+  const rows = new Map();
+  for (const p of state.parts) {
+    const key = KINDS[p.kind].label + "|" + p.part;
+    rows.set(key, { label: KINDS[p.kind].label, part: p.part, n: (rows.get(key)?.n ?? 0) + 1 });
+  }
+  const tb = $("bom"); tb.replaceChildren();
+  const add = (a, b, c) => {
+    const tr = document.createElement("tr");
+    for (const [v, cls] of [[a, ""], [b, "mono"], [c, "num"]]) { const td = document.createElement("td"); td.textContent = v; if (cls) td.className = cls; tr.append(td); }
+    tb.append(tr);
+  };
+  for (const r of rows.values()) add(r.label, r.part, r.n);
+  add("Conductive thread", "Silver-plated polyamide, 117/17 2-ply", Math.ceil(threadCm * 1.2) + " cm");
+  add("Shirt", `${state.shirt.fabric}, size ${state.shirt.size}`, 1);
+}
+function renderExportIfOpen() { if (!$("pane-export").hidden) renderExport(); }
+
+let downloads = null;
+const inViewer = !!window.claude?.use;
+if (inViewer) window.claude.use("downloads").then((d) => (downloads = d)).catch(() => {});
+async function offerFile(filename, data) {
+  if (downloads) {
+    try { await downloads.save({ filename, data }); toast(`${filename} saved`); }
+    catch (e) { toast(e?.code === "declined" ? "Download cancelled" : `This view cannot save files (${e?.code ?? "error"})`); }
+    return;
+  }
+  if (inViewer) return toast("Saving files is not available in this view.");
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportable() {
+  const prevX = state.view.xray; if (prevX) { state.view.xray = false; buildShirt(); }
+  return () => { if (prevX) { state.view.xray = true; buildShirt(); } };
+}
+$("ex-zip").onclick = async () => {
+  const btn = $("ex-zip"); btn.disabled = true;
+  try {
+    const undoX = exportable();
+    const glb = await new Promise((res, rej) => new GLTFExporter().parse(shirtGroup, res, rej, { binary: true }));
+    const obj = new OBJExporter().parse(shirtGroup);
+    undoX();
+    const zip = new JSZip();
+    zip.file("pulseguard-smart-shirt.glb", glb);
+    zip.file("pulseguard-smart-shirt.obj", obj);
+    zip.file("design.json", JSON.stringify(state, null, 2));
+    zip.file("README.txt", [
+      "PulseGuard smart shirt - 3D layout", "",
+      "pulseguard-smart-shirt.glb  Blender: File > Import > glTF 2.0 (keeps colours and part names)",
+      "pulseguard-smart-shirt.obj  any 3D tool (geometry only)",
+      "design.json                 open it again in the designer (Export > Open a design file)", "",
+      "Units: metres. Each part is a separate object named after it.",
+    ].join("\n"));
+    await offerFile("pulseguard-smart-shirt.zip", await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } }));
+  } catch (e) { console.error(e); toast("The model could not be exported. Try again."); }
+  btn.disabled = false;
+};
+$("ex-png").onclick = () => {
+  renderer.render(scene, camera);
+  renderer.domElement.toBlob((b) => b && offerFile("pulseguard-smart-shirt.png", b), "image/png");
+};
+$("ex-json").onclick = () => offerFile("pulseguard-smart-shirt.json", JSON.stringify(state, null, 2));
+$("import").onchange = async () => {
+  const f = $("import").files[0]; $("import").value = "";
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || !Array.isArray(data.parts)) throw new Error("no parts");
+    state = normalize(data); select(null); rebuildAll(); commit(); toast(`Opened ${f.name}`);
+  } catch { toast("That file is not a shirt design (.json from this page)."); }
+};
+
+// ── Saving: your Claude account when available, otherwise this browser ─────
+const LS_KEY = "pulseguard-shirt-design";
+let store = null, dirty = false, saveTimer = null, saving = false, again = false;
+function chip(text, ok) { $("save-chip").textContent = text; $("save-chip").classList.toggle("ok", !!ok); }
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 700);
+}
+async function flush() {
+  if (!store) { chip("Saved in this browser", true); return; }
+  if (saving) { again = true; return; }
+  saving = true; chip("Saving…");
+  try { await store.set({ design: JSON.stringify(state), savedAt: Date.now() }); chip("Saved to your account", true); }
+  catch (e) { console.error(e); chip("Saved in this browser only", true); }
+  saving = false;
+  if (again) { again = false; flush(); }
+}
+function loadLocal() {
+  try { const s = localStorage.getItem(LS_KEY); if (s) return normalize(JSON.parse(s)); } catch {}
+  return null;
+}
+const local = loadLocal();
+if (local) state = local;
+lastSnap = JSON.stringify(state);
+rebuildAll(); updateUndo(); select(null);
+chip(local ? "Saved in this browser" : "Example design", true);
+
+if (inViewer) (async () => {
+  try {
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const ref = db.collection("data/users/" + id).doc("shirt-design");
+    const snap = await Promise.race([ref.get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+    store = ref;
+    if (snap.exists && !dirty) {
+      const d = snap.data();
+      state = normalize(JSON.parse(String(d.design)));
+      lastSnap = JSON.stringify(state); history = []; future = [];
+      rebuildAll(); updateUndo(); select(null);
+      chip("Saved to your account", true);
+    } else if (dirty) flush();
+    else chip("Example design · changes save to your account", true);
+  } catch (e) { console.warn("Account storage unavailable", e); }
+})();
+
+let toastTimer = null;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2600); }
+
+camera.position.set(0.7, 0.25, 1.5);
+</script>

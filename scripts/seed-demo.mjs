@@ -14,14 +14,14 @@ const PASSWORD = "Demo-runner-2026";
 const OWNER = { Authorization: "Bearer owner", "Content-Type": "application/json" };
 
 const RUNNERS = [
-  ["Yasmine Benali", "yasmine", "🏃‍♀️", "Rabat", "regular", "Sunrise runs along the corniche"],
-  ["Omar El Idrissi", "omar", "⚡", "Casablanca", "competitive", "Chasing a sub-45 10K"],
-  ["Salma Amrani", "salma", "🌿", "Marrakech", "casual", "Running to clear my head"],
-  ["Karim Tazi", "karim", "🔥", "Fès", "regular", "Half marathon in spring"],
-  ["Nora Haddad", "nora", "🌙", "Tanger", "starting", "Week 3 of my first running plan"],
-  ["Youssef Alaoui", "youssef", "🦅", "Agadir", "competitive", "Trail and beach intervals"],
-  ["Lina Berrada", "lina", "☀️", "Rabat", "casual", "Weekend long runs with friends"],
-  ["Adam Chraibi", "adam", "🦊", "Casablanca", "starting", "Back to running after a break"],
+  ["Yasmine Benali", "yasmine", "lo:yasmine", "Rabat", "regular", "Sunrise runs along the corniche"],
+  ["Omar El Idrissi", "omar", "no:omar", "Casablanca", "competitive", "Chasing a sub-45 10K"],
+  ["Salma Amrani", "salma", "lo:salma", "Marrakech", "casual", "Running to clear my head"],
+  ["Karim Tazi", "karim", "no:karim", "Fès", "regular", "Half marathon in spring"],
+  ["Nora Haddad", "nora", "lo:nora", "Tanger", "starting", "Week 3 of my first running plan"],
+  ["Youssef Alaoui", "youssef", "no:youssef", "Agadir", "competitive", "Trail and beach intervals"],
+  ["Lina Berrada", "lina", "lo:lina", "Rabat", "casual", "Weekend long runs with friends"],
+  ["Adam Chraibi", "adam", "th:adam", "Casablanca", "starting", "Back to running after a break"],
 ];
 // demo ratings (Rookie 500 to Grand Master), Karim has a private account
 import { weekKey } from "../src/runsummary.js";
@@ -215,7 +215,7 @@ await put(`profiles/${me}`, {
   displayName: "Test Runner",
   searchName: "test runner",
   handle: "test_runner",
-  avatar: "🏃",
+  avatar: "lo:amira",
   bio: "Demo account · my test profile",
   city: "Rabat",
   runnerLevel: "casual",
@@ -229,7 +229,7 @@ await put(`profiles/${me}`, { ...decode(prof), rating: 720, rank: "Rookie" });
 // a challenge invite from Yasmine waiting for the test account
 await put("challenges/demo_invite", {
   users: [uids.yasmine, me], from: uids.yasmine, type: "distance", target: { km: 3 }, days: 3, rated: true, status: "pending",
-  names: { [uids.yasmine]: { name: "Yasmine Benali", handle: "demo_yasmine", avatar: "🏃‍♀️" }, [me]: { name: "Test Runner", handle: "test_runner", avatar: "🏃" } },
+  names: { [uids.yasmine]: { name: "Yasmine Benali", handle: "demo_yasmine", avatar: "lo:yasmine" }, [me]: { name: "Test Runner", handle: "test_runner", avatar: "lo:amira" } },
   createdAt: new Date(now - 3600000), acceptedAt: null, deadline: null, winner: null, finishedAt: null,
 });
 // follows: the test account follows Nora and Youssef; Lina and Adam follow it; demo runners follow each other

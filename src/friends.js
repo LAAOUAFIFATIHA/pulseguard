@@ -19,7 +19,8 @@ import {
   joinTeam,
   leaveTeam,
 } from "./db.js";
-import { normalizeHandle, sortConnections, otherUid, isExpired, AVATARS, RUNNER_LEVELS } from "./social.js";
+import { normalizeHandle, sortConnections, otherUid, isExpired, RUNNER_LEVELS } from "./social.js";
+import { AVATARS, DEFAULT_AVATAR, avatarEl, randomAvatar } from "./avatars.js";
 
 const $ = (id) => document.getElementById(id);
 const me = () => auth.currentUser.uid;
@@ -48,7 +49,7 @@ function button(text, className, action) {
 /** A person row: avatar, name, @handle, city and level, bio, then actions. */
 export function personRow(c, actions = []) {
   const row = el("article", "person");
-  row.append(el("div", "avatar avatar-emoji", c?.avatar ?? "🏃"));
+  row.append(avatarEl("div", "avatar avatar-emoji", c?.avatar));
   const text = el("div", "person-text");
   const name = el("strong", "link-name", c?.displayName ?? "Hidden runner");
   if (c?.uid) name.onclick = () => (location.hash = `#/runner/${c.uid}`);
@@ -87,19 +88,33 @@ export function initFriends({ onTeamChange }) {
 
   // ── Public card form (Profile page) ─────────────────────────────────────
   const picker = $("card-avatar");
-  for (const a of AVATARS) {
-    const b = el("button", "emoji-pick", a);
-    b.type = "button";
-    b.setAttribute("aria-pressed", "false");
-    b.setAttribute("aria-label", `Avatar ${a}`);
-    b.onclick = () => selectAvatar(a);
-    picker.append(b);
+  let avatar = DEFAULT_AVATAR;
+  // Current avatar first (so it is always selectable), then the choices.
+  function drawPicker(choices) {
+    const keys = [...new Set([avatar, ...choices])].slice(0, 12);
+    picker.replaceChildren(
+      ...keys.map((a, i) => {
+        const b = avatarEl("button", "emoji-pick", a);
+        b.type = "button";
+        b.dataset.avatar = a;
+        b.removeAttribute("aria-hidden");
+        b.setAttribute("aria-label", `Avatar ${i + 1}`);
+        b.onclick = () => selectAvatar(a);
+        return b;
+      }),
+    );
+    const more = el("button", "btn btn-sm avatar-more", "More");
+    more.type = "button";
+    more.title = "Show other avatars";
+    more.onclick = () => drawPicker(Array.from({ length: 11 }, (_, i) => randomAvatar(["lo", "no", "th"][i % 3])));
+    picker.append(more);
+    selectAvatar(avatar);
   }
-  let avatar = AVATARS[0];
   function selectAvatar(a) {
     avatar = a;
-    for (const b of picker.children) b.setAttribute("aria-pressed", String(b.textContent === a));
+    for (const b of picker.querySelectorAll(".emoji-pick")) b.setAttribute("aria-pressed", String(b.dataset.avatar === a));
   }
+  drawPicker(AVATARS);
 
   function fillCardForm() {
     const c = getCard();
@@ -108,7 +123,8 @@ export function initFriends({ onTeamChange }) {
     $("card-bio").value = c?.bio ?? "";
     $("card-city").value = c?.city ?? "";
     $("card-level").value = c?.runnerLevel ?? "casual";
-    selectAvatar(c?.avatar ?? AVATARS[0]);
+    avatar = c?.avatar ?? DEFAULT_AVATAR;
+    drawPicker(AVATARS);
     $("privacy-find").value = c && !c.discoverable ? "nobody" : "everyone";
     $("privacy-find").disabled = !c;
     $("privacy-hint").textContent = c ? "" : "Create your public card on the Profile page first.";

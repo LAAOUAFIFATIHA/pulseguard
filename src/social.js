@@ -5,7 +5,6 @@ export const HANDLE = /^[a-z0-9_]{3,20}$/;
 export const INVITE_HOURS = 2;
 export const SEARCH_LIMIT = 10;
 
-export const AVATARS = ["🏃", "🏃‍♀️", "⚡", "🔥", "🌙", "☀️", "🦊", "🐆", "🦅", "💪", "❤️", "🌿"];
 export const RUNNER_LEVELS = {
   starting: "Just starting",
   casual: "Casual runner",

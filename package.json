@@ -18,6 +18,11 @@
     "vite": "^8.3.6"
   },
   "dependencies": {
-    "firebase": "^13.4.0"
+    "@dicebear/core": "^9.4.3",
+    "@dicebear/lorelei": "^9.4.2",
+    "@dicebear/notionists": "^9.4.2",
+    "@dicebear/thumbs": "^9.4.2",
+    "firebase": "^13.4.0",
+    "three": "0.170.0"
   }
 }

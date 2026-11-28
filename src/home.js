@@ -8,6 +8,7 @@ import { downsample } from "./feed.js";
 import { formatKm, formatPace, runTotals } from "./run.js";
 import { formatDuration } from "./sessions.js";
 import { timeAgo } from "./status.js";
+import { avatarEl } from "./avatars.js";
 
 const $ = (id) => document.getElementById(id);
 const VISIBILITY = {
@@ -108,7 +109,7 @@ export function initHome() {
     const card = el("article", "post");
 
     const head = el("header", "post-head");
-    head.append(el("div", "avatar avatar-emoji", p.author?.avatar ?? "🏃"));
+    head.append(avatarEl("div", "avatar avatar-emoji", p.author?.avatar));
     const who = el("div", "post-who");
     who.append(el("strong", null, p.author?.name ?? "Runner"));
     const meta = el("span", "muted");
@@ -258,7 +259,7 @@ export function initHome() {
       .filter((c) => !c.hidden || ownPost)
       .map((c) => {
         const row = el("div", `comment${c.hidden ? " is-hidden" : ""}`);
-        row.append(el("span", "avatar avatar-emoji sm", c.author?.avatar ?? "🏃"));
+        row.append(avatarEl("span", "avatar avatar-emoji sm", c.author?.avatar));
         const body = el("div", "comment-body");
         body.append(el("strong", null, c.author?.name ?? "Runner"), el("span", "muted", ` @${c.author?.handle ?? ""} · ${timeAgo(c.atMs)}`), el("p", null, c.text));
         row.append(body);

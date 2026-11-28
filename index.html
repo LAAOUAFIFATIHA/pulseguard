@@ -30,6 +30,7 @@
         <symbol id="i-run" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M7 21l3.5-6.5L14 17v4M5 12l3.5-3h4.5l3 3.5 3 .5M10.5 14.5 12 9"/></symbol>
         <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></symbol>
         <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol>
+        <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8.5 3.5 4 6 2.5 10l3 1.5V20.5h13V11.5l3-1.5L20 6l-4.5-2.5c-.6 1.6-2 2.5-3.5 2.5s-2.9-.9-3.5-2.5z"/></symbol>
         <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16"/></symbol>
         <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 1.5M9.5 3h5M18.5 6.5l1.2-1.2"/></symbol>
         <symbol id="i-heart-o" viewBox="0 0 24 24"><path d="M12 20s-7.2-4.5-9-9C1.6 7.6 3.8 4.5 7.2 4.5c2 0 3.3 1.1 4.8 2.9 1.5-1.8 2.8-2.9 4.8-2.9 3.4 0 5.6 3.1 4.2 6.5-1.8 4.5-9 9-9 9z"/></symbol>
@@ -164,6 +165,7 @@
           <a href="#/rating" data-route="rating"><svg><use href="#i-trophy" /></svg>Rating</a>
           <a href="#/plan" data-route="plan"><svg><use href="#i-route" /></svg>Plan a run</a>
           <a href="#/compete" data-route="compete"><svg><use href="#i-flag" /></svg>Compete<span id="ch-count" class="nav-badge" aria-label="challenge invites"></span></a>
+          <a href="#/shop" data-route="shop"><svg><use href="#i-shirt" /></svg>Smart shirt</a>
           <a href="#/profile" data-route="profile"><svg><use href="#i-profile" /></svg>Profile</a>
           <a href="#/settings" data-route="settings"><svg><use href="#i-settings" /></svg>Settings</a>
         </nav>
@@ -210,6 +212,28 @@
           <label class="check"><input type="checkbox" id="ch-rated" checked /> <span>Rated (counts for both ratings)</span></label>
           <p id="ch-warn" class="hint warn-text" role="status"></p>
           <div class="actions"><button type="button" id="ch-cancel" class="btn btn-ghost">Cancel</button><button type="submit" class="btn btn-primary">Send</button></div>
+        </form>
+      </dialog>
+
+      <dialog id="order-dialog" class="share-dialog order-dialog" aria-labelledby="order-title">
+        <form id="order-form" class="form" novalidate>
+          <h2 id="order-title">Send your order</h2>
+          <div id="order-summary" class="order-summary"></div>
+          <label for="od-name">Full name</label><input id="od-name" autocomplete="name" maxlength="60" required />
+          <p class="field-error" data-for="fullName"></p>
+          <label for="od-phone">Phone</label><input id="od-phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+212 6 12 34 56 78" required />
+          <p class="field-error" data-for="phone"></p>
+          <label for="od-address">Address</label><input id="od-address" autocomplete="street-address" maxlength="120" required />
+          <p class="field-error" data-for="address"></p>
+          <div class="grid-2 od-city">
+            <div><label for="od-city">City</label><input id="od-city" autocomplete="address-level2" maxlength="40" required /><p class="field-error" data-for="city"></p></div>
+            <div><label for="od-postal">Postal code <span class="muted">(optional)</span></label><input id="od-postal" autocomplete="postal-code" maxlength="10" /><p class="field-error" data-for="postalCode"></p></div>
+          </div>
+          <label for="od-note">Note for the team <span class="muted">(optional)</span></label>
+          <textarea id="od-note" maxlength="300" rows="2" placeholder="Chest size, delivery times…"></textarea>
+          <p class="hint">Nothing is charged now. The PulseGuard team calls you to confirm the order, then you pay on delivery.</p>
+          <p id="order-status" class="form-message" role="status"></p>
+          <div class="actions"><button type="button" id="order-cancel" class="btn btn-ghost">Back</button><button type="submit" id="order-submit" class="btn btn-primary">Send order</button></div>
         </form>
       </dialog>
 
@@ -670,6 +694,58 @@
             <div class="card"><h2>Shared by friends</h2><ul id="pl-friends" class="lb-list"></ul></div>
           </div>
           <p class="disclaimer">General guidance, not medical advice. Stop if you feel unwell.</p>
+        </section>
+
+        <!-- Smart shirt: 3D customiser and orders -->
+        <section class="page" data-page="shop" hidden>
+          <div class="shop">
+            <div class="card shop-stage-card">
+              <div id="shop-stage" class="shop-stage"><p id="shop-loading" class="shop-loading muted">Loading the 3D shirt…</p></div>
+              <div class="shop-toolbar">
+                <div class="chips" role="group" aria-label="View">
+                  <button type="button" class="chip" data-view="front">Front</button>
+                  <button type="button" class="chip" data-view="back">Back</button>
+                  <button type="button" class="chip" data-view="side">Side</button>
+                  <button type="button" class="chip" id="shop-spin" aria-pressed="true">Spin</button>
+                </div>
+                <button type="button" class="chip" id="shop-sensors" aria-pressed="false">Show sensors</button>
+              </div>
+              <p class="hint shop-hint">Drag to turn, scroll or pinch to zoom.</p>
+            </div>
+
+            <div class="card shop-options">
+              <h2>Make it yours</h2>
+              <div class="opt"><span class="opt-label">Colour <span id="sh-color-name" class="muted"></span></span>
+                <div class="swatches" id="sh-colors" role="radiogroup" aria-label="Shirt colour"></div></div>
+              <div class="opt"><span class="opt-label">Trim and side panels <span id="sh-accent-name" class="muted"></span></span>
+                <div class="swatches" id="sh-accents" role="radiogroup" aria-label="Trim colour"></div></div>
+              <div class="opt"><span class="opt-label">Neck</span><div class="seg-group" id="sh-collar" role="radiogroup" aria-label="Neck"></div></div>
+              <div class="opt"><span class="opt-label">Sleeves</span><div class="seg-group" id="sh-sleeves" role="radiogroup" aria-label="Sleeves"></div></div>
+              <div class="opt"><span class="opt-label">Fit</span><div class="seg-group" id="sh-fit" role="radiogroup" aria-label="Fit"></div></div>
+              <div class="opt"><span class="opt-label">Size</span><div class="seg-group" id="sh-size" role="radiogroup" aria-label="Size"></div>
+                <p class="hint">Compression fit keeps the ECG electrodes on the skin while running. Take your usual size.</p></div>
+              <div class="opt"><span class="opt-label">Sensors</span><div class="packs" id="sh-packs" role="radiogroup" aria-label="Sensor pack"></div></div>
+              <div class="opt"><span class="opt-label">Print on the back</span>
+                <div class="grid-2 print-row">
+                  <div><label for="sh-name">Name <span class="muted">(+30)</span></label><input id="sh-name" maxlength="12" placeholder="AMIRA" autocomplete="off" /></div>
+                  <div><label for="sh-number">Number <span class="muted">(+20)</span></label><input id="sh-number" type="number" min="0" max="99" placeholder="7" /></div>
+                </div>
+                <label class="check"><input type="checkbox" id="sh-logo" checked /> <span>PulseGuard logo on the chest</span></label></div>
+
+              <div class="shop-total">
+                <div class="qty"><label for="sh-qty">Quantity</label>
+                  <div class="qty-box"><button type="button" class="btn btn-ghost btn-sm" id="sh-minus" aria-label="One less">−</button><input id="sh-qty" type="number" min="1" max="5" value="1" /><button type="button" class="btn btn-ghost btn-sm" id="sh-plus" aria-label="One more">+</button></div></div>
+                <dl id="sh-price" class="price-lines"></dl>
+              </div>
+              <div class="actions"><button type="button" id="sh-reset" class="btn btn-ghost">Reset</button><button type="button" id="sh-order" class="btn btn-primary">Order this shirt</button></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><h2>My orders</h2><p class="muted">We update the status here as your shirt is made and shipped.</p></div></div>
+            <ul id="sh-orders" class="orders"></ul>
+          </div>
+          <p class="disclaimer">PulseGuard is a training aid, not a medical device. Prices in Moroccan dirhams, delivery 30 MAD, free from 1000 MAD.</p>
         </section>
 
         <!-- Compete: challenges, runners at your level, leaderboards -->

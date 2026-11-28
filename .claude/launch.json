@@ -22,6 +22,12 @@
         "--strictPort"
       ],
       "port": 5180
+    },
+    {
+      "name": "shirt-designer",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--yes", "http-server@14.1.1", "hardware", "-p", "5190", "-c-1", "--silent"],
+      "port": 5190
     }
   ]
 }

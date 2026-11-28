@@ -11,6 +11,7 @@
 //   users/{uid}/friends/{friendUid}  accepted friends (mirrored)
 //   runInvites/{teamCode_toUid}      group-run invite between friends
 //   posts/{id}, posts/{id}/likes/{uid} shared runs and likes
+//   users/{uid}/orders/{id}          smart-shirt orders
 //
 // firestore.rules enforces ownership, team membership, verified email and
 // field validation.
@@ -56,6 +57,7 @@ import { createFeedMerger, PAGE } from "./feed.js";
 import { rateRun, applyDelta, decayed, ineligible, START } from "./rating.js";
 import { weekKey } from "./runsummary.js";
 import { searchName, parseQuery, prefixEnd, mergeResults, connectionId, otherUid, inviteId, SEARCH_LIMIT } from "./social.js";
+import { DEFAULT_AVATAR } from "./avatars.js";
 
 export const auth = getAuth(app);
 const db = initializeFirestore(app, {
@@ -765,10 +767,11 @@ export async function exportAll() {
   const [me, windows, events] = await Promise.all([getDoc(userRef()), getDocs(sub("windows")), getDocs(sub("events"))]);
   const code = me.data()?.teamId;
   const shared = code ? await getDoc(memberRef(code)).catch(() => null) : null;
-  const [pub, friends, conns] = await Promise.all([
+  const [pub, friends, conns, orders] = await Promise.all([
     getDoc(profileRef()).catch(() => null),
     getDocs(sub("friends")).catch(() => null),
     getDocs(query(collection(db, "connections"), where("users", "array-contains", uid()))).catch(() => null),
+    getDocs(sub("orders")).catch(() => null),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -780,6 +783,7 @@ export async function exportAll() {
     connections: conns?.docs.map((d) => ({ id: d.id, ...plain(d.data()) })) ?? [],
     windows: windows.docs.map((d) => plain(d.data())),
     events: events.docs.map((d) => plain(d.data())),
+    orders: orders?.docs.map((d) => ({ id: d.id, ...plain(d.data()) })) ?? [],
   };
 }
 
@@ -838,7 +842,7 @@ export async function deleteAccount(password) {
     const team = await getTeam(code).catch(() => null);
     if (team?.ownerUid === user.uid) await deleteDoc(teamRef(code)).catch(() => {});
   }
-  for (const name of ["windows", "events", "runs", "ratingEvents", "rating", "badges", "runPlans", "blocked", "muted", "followRequests", "public"]) {
+  for (const name of ["windows", "events", "runs", "ratingEvents", "rating", "badges", "runPlans", "orders", "blocked", "muted", "followRequests", "public"]) {
     const { docs } = await getDocs(sub(name)).catch(() => ({ docs: [] }));
     for (let i = 0; i < docs.length; i += 400) {
       const batch = writeBatch(db);
@@ -854,7 +858,7 @@ export async function deleteAccount(password) {
 // ── Challenges (Part C) ───────────────────────────────────────────────────
 const challengeRef = (id) => doc(db, "challenges", id);
 const resultRef = (id, u = uid()) => doc(db, "challenges", id, "results", u);
-const nameOf = (c) => ({ name: c?.displayName ?? "Runner", handle: c?.handle ?? "", avatar: c?.avatar ?? "🏃" });
+const nameOf = (c) => ({ name: c?.displayName ?? "Runner", handle: c?.handle ?? "", avatar: c?.avatar ?? DEFAULT_AVATAR });
 
 export async function createChallenge(friend, friendCard, { type, target, days, rated }) {
   const ref = doc(collection(db, "challenges"));
@@ -1023,3 +1027,28 @@ export async function networkList(owner, coll) {
   const snap = await getDocs(query(collection(db, "users", owner, coll), limit(200)));
   return snap.docs.map((d) => d.id);
 }
+
+// ── Smart-shirt orders ────────────────────────────────────────────────────
+//   users/{uid}/orders/{id}   read by the PulseGuard team in the Firebase console
+export async function placeOrder(q, shipping, note) {
+  const ref = doc(sub("orders"));
+  await setDoc(ref, {
+    design: q.design,
+    quantity: q.quantity,
+    unitPrice: q.unit,
+    shipping: q.shipping,
+    total: q.total,
+    currency: "MAD",
+    delivery: shipping,
+    note: note ?? "",
+    email: auth.currentUser.email ?? "",
+    status: "received",
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+export function watchOrders(onChange, onError) {
+  return onSnapshot(query(sub("orders"), orderBy("createdAt", "desc"), limit(20)),
+    (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
+}
+export const cancelOrder = (id) => updateDoc(doc(db, "users", uid(), "orders", id), { status: "cancelled" });

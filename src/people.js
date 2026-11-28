@@ -8,6 +8,7 @@ import {
 } from "./db.js";
 import { rankBadge } from "./ratingui.js";
 import { RUNNER_LEVELS } from "./social.js";
+import { avatarEl, avatarText } from "./avatars.js";
 import { BADGES, RARITY } from "./achievements.js";
 import { formatKm, formatPace } from "./run.js";
 
@@ -60,7 +61,7 @@ export function initPeople({ home }) {
 
     const row = el("div", "ig-row");
     const ring = el("div", "ig-ring");
-    ring.append(el("div", "ig-avatar", card.avatar ?? "🏃"));
+    ring.append(avatarEl("div", "ig-avatar", card.avatar));
     row.append(ring);
     const stats = el("div", "ig-stats");
     const limited = card.private && !self && !relation?.following;
@@ -170,7 +171,7 @@ export function initPeople({ home }) {
       const cards = await Promise.all(ids.map(async (id) => [id, id === me() ? getCard() : await cardOf(id).catch(() => null)]));
       const rows = cards.filter(([, c]) => c).map(([id, c]) => {
         const li = el("li", "ig-person");
-        li.append(el("span", "ig-person-av", c.avatar ?? "🏃"));
+        li.append(avatarEl("span", "ig-person-av", c.avatar));
         const t = el("div");
         t.append(el("strong", null, c.handle ?? ""), el("span", "muted", c.displayName ?? ""));
         li.append(t);
@@ -302,7 +303,7 @@ export function initPeople({ home }) {
         ...list.map((r) => {
           const li = el("li");
           li.append(
-            el("span", null, `${r.avatar ?? ""} ${r.name} @${r.handle} wants to follow you`),
+            el("span", null, `${avatarText(r.avatar)}${r.name} @${r.handle} wants to follow you`),
             button("Approve", "btn-primary", () => approveFollower(r.uid)),
             button("Decline", "btn-ghost", () => declineFollower(r.uid))
           );

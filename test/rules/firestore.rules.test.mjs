@@ -780,3 +780,28 @@ test("run plans: owner saves; friends read only shared ones", async () => {
   await assertSucceeds(updateDoc(doc(as("alice"), "users/alice/runPlans/p1"), { shared: true }));
   await assertFails(updateDoc(doc(as("alice"), "users/alice/runPlans/p1"), { title: "changed" }));
 });
+
+test("orders: owner sends a correctly priced order, can only cancel it", async () => {
+  const buyer = env.authenticatedContext("alice", { email_verified: true, email: "alice@example.test" }).firestore();
+  const design = { color: "#1f2430", accent: "#b23a48", size: "M", fit: "compression", sleeves: "long", collar: "v", pack: "sport", name: "ALICE", number: 7, logo: true };
+  const order = (extra = {}) => ({
+    design, quantity: 1, unitPrice: 590 + 190 + 40 + 30 + 20, shipping: 0, total: 870, currency: "MAD",
+    delivery: { fullName: "Alice A", phone: "+212 612345678", address: "12 Rue Atlas", city: "Rabat", postalCode: "" },
+    note: "", email: "alice@example.test", status: "received", createdAt: serverTimestamp(), ...extra,
+  });
+  // 870 < 1000, so delivery is 30
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o0"), order()));
+  await assertSucceeds(setDoc(doc(buyer, "users/alice/orders/o1"), order({ shipping: 30, total: 900 })));
+  await assertSucceeds(setDoc(doc(buyer, "users/alice/orders/o2"), order({ quantity: 2, shipping: 0, total: 1740 })));
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o3"), order({ unitPrice: 100, shipping: 30, total: 130 }))); // wrong price
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o4"), order({ shipping: 30, total: 900, status: "shipped" })));
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o5"), order({ shipping: 30, total: 900, quantity: 9 })));
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o6"), order({ shipping: 30, total: 900, email: "other@example.test" })));
+  await assertFails(setDoc(doc(as("bob"), "users/alice/orders/o7"), order({ shipping: 30, total: 900 })));
+  await assertFails(getDoc(doc(as("bob"), "users/alice/orders/o1")));
+  await assertSucceeds(getDoc(doc(buyer, "users/alice/orders/o1")));
+  await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "delivered" }));
+  await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "cancelled", total: 1 }));
+  await assertSucceeds(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "cancelled" }));
+  await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "received" }));
+});
