@@ -37,3 +37,11 @@ test("delivery form: required fields and phone", () => {
 test("describe: readable summary", () => {
   assert.match(describe(normalizeDesign({ ...DEFAULT_DESIGN, name: "OMAR", number: 10 })), /Sport pack · Graphite · M .*print "OMAR 10"/);
 });
+
+test("on-shirt AI: off by default, adds its price", () => {
+  assert.equal(normalizeDesign({}).edgeAi, false);
+  assert.equal(normalizeDesign({ edgeAi: "yes" }).edgeAi, false);
+  const base = { ...DEFAULT_DESIGN, pack: "essential", sleeves: "short" };
+  assert.equal(quote({ ...base, edgeAi: true }, 1).unit - quote(base, 1).unit, 450);
+  assert.match(describe(normalizeDesign({ ...base, edgeAi: true })), /Essential pack · on-shirt AI ·/);
+});

@@ -22,12 +22,19 @@ export const PACKS = {
   pro: { label: "Pro", price: 390, sensors: ["Everything in Sport", "Humidity and sweat", "Status light"] },
 };
 
-export const PRICE = { base: 590, long: 40, name: 30, number: 20, shipping: 30, freeShippingFrom: 1000 };
+export const PRICE = { base: 590, long: 40, name: 30, number: 20, edgeAi: 450, shipping: 30, freeShippingFrom: 1000 };
+
+// Optional on-shirt AI module: the analysis runs on the shirt instead of in the cloud.
+export const EDGE_AI = {
+  label: "On-shirt AI",
+  price: PRICE.edgeAi,
+  parts: ["STM32N6 microcontroller with neural processor", "Runs the heart-rhythm and coaching models on the shirt", "Larger 1500 mAh battery for the extra processing"],
+};
 export const MAX_QTY = 5;
 
 export const DEFAULT_DESIGN = {
   color: "#1f2430", accent: "#b23a48", size: "M", fit: "compression", sleeves: "short",
-  collar: "crew", pack: "sport", name: "", number: null, logo: true,
+  collar: "crew", pack: "sport", name: "", number: null, logo: true, edgeAi: false,
 };
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -51,12 +58,13 @@ export function normalizeDesign(d = {}) {
     name: NAME.test(name) ? name : name.replace(/[^A-Z0-9 .'-]/g, ""),
     number: Number.isInteger(n) && n >= 0 && n <= 99 ? n : null,
     logo: d.logo !== false,
+    edgeAi: d.edgeAi === true,
   };
 }
 
 export function unitPrice(d) {
   return PRICE.base + PACKS[d.pack].price + (d.sleeves === "long" ? PRICE.long : 0)
-    + (d.name ? PRICE.name : 0) + (d.number != null ? PRICE.number : 0);
+    + (d.name ? PRICE.name : 0) + (d.number != null ? PRICE.number : 0) + (d.edgeAi ? PRICE.edgeAi : 0);
 }
 
 export function quote(design, quantity) {
@@ -103,6 +111,7 @@ export const money = (n) => `${n.toLocaleString("en-US")} ${CURRENCY}`;
 export function describe(d) {
   const color = COLORS.find(([h]) => h === d.color)?.[1] ?? d.color;
   const bits = [`${PACKS[d.pack].label} pack`, color, d.size, FITS[d.fit], `${SLEEVES[d.sleeves].toLowerCase()} sleeves`, d.collar === "v" ? "V-neck" : "round neck"];
+  if (d.edgeAi) bits.splice(1, 0, "on-shirt AI");
   if (d.name || d.number != null) bits.push(`print "${[d.name, d.number].filter((x) => x !== "" && x != null).join(" ")}"`);
   return bits.join(" · ");
 }

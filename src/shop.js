@@ -1,7 +1,7 @@
 // "Smart shirt" page: 3D customiser, price, order form and the buyer's orders.
 import { placeOrder, watchOrders, cancelOrder } from "./db.js";
 import {
-  COLORS, ACCENTS, SIZES, FITS, SLEEVES, COLLARS, PACKS, PRICE, MAX_QTY, DEFAULT_DESIGN, STATUS,
+  COLORS, ACCENTS, SIZES, FITS, SLEEVES, COLLARS, PACKS, PRICE, EDGE_AI, MAX_QTY, DEFAULT_DESIGN, STATUS,
   normalizeDesign, quote, checkShipping, money, describe,
 } from "./order.js";
 
@@ -100,7 +100,29 @@ export function initShop() {
     segs($("sh-fit"), FITS, "fit"),
     segs($("sh-size"), Object.fromEntries(SIZES.map((s) => [s, s])), "size"),
     packs(),
+    edge(),
   ];
+
+  function edge() {
+    $("sh-edge-price").textContent = `+${EDGE_AI.price}`;
+    $("sh-edge-parts").replaceChildren(...EDGE_AI.parts.map((p) => el("li", null, p)));
+    $("sh-edge").onclick = () => {
+      const on = !design.edgeAi;
+      set({ edgeAi: on });
+      if (on && viewer) { // show where the module sits
+        viewer.setSensors(true);
+        $("shop-sensors").setAttribute("aria-pressed", "true");
+        viewer.setView("back");
+        $("shop-spin").setAttribute("aria-pressed", "false");
+      }
+    };
+    return () => {
+      $("sh-edge").setAttribute("aria-checked", String(design.edgeAi));
+      $("sh-edge-note").textContent = design.edgeAi
+        ? "Results you choose to save or share (run summaries, alerts) still sync to your account."
+        : "Without it, the analysis runs on your phone (Gemini Nano) when it can, and in the cloud otherwise.";
+    };
+  }
 
   $("sh-name").oninput = () => set({ name: $("sh-name").value }, false);
   $("sh-name").onblur = () => ($("sh-name").value = design.name);

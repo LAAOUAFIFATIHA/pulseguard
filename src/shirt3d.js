@@ -32,6 +32,8 @@ const SENSORS = [
   { pack: "pro", theta: -34, t: 0.24, w: 0.014, h: 0.014, round: true, color: "#ff4d6d", glow: true }, // LED
 ];
 const PACK_ORDER = ["essential", "sport", "pro"];
+// On-shirt AI option: NPU module next to the controller, and a bigger battery.
+const EDGE_MODULE = { theta: 152, t: 0.6, w: 0.05, h: 0.04, color: "#4b3a8f" };
 
 export function createShirtViewer(stage, initial) {
   let design = { ...initial };
@@ -227,8 +229,13 @@ export function createShirtViewer(stage, initial) {
 
   function addSensors() {
     const level = PACK_ORDER.indexOf(design.pack);
-    for (const p of SENSORS) {
-      if (PACK_ORDER.indexOf(p.pack) > level) continue;
+    const parts = SENSORS.filter((p) => PACK_ORDER.indexOf(p.pack) <= level);
+    if (design.edgeAi) {
+      parts.push(EDGE_MODULE);
+      const battery = parts.findIndex((p) => p.w === 0.06);
+      parts[battery] = { ...parts[battery], w: 0.075, h: 0.045 };
+    }
+    for (const p of parts) {
       const geo = p.round ? new THREE.CylinderGeometry(p.w / 2, p.w / 2, 0.004, 32).rotateX(Math.PI / 2) : new THREE.BoxGeometry(p.w, p.h, 0.006);
       const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.4, metalness: p.round ? 0.6 : 0.1, emissive: p.glow ? p.color : 0x000000, emissiveIntensity: p.glow ? 1.2 : 0 });
       const m = new THREE.Mesh(geo, mat);
@@ -273,7 +280,7 @@ export function createShirtViewer(stage, initial) {
   build();
   return {
     update(next) {
-      const rebuild = ["size", "fit", "sleeves", "collar", "pack"].some((k) => next[k] !== design[k]);
+      const rebuild = ["size", "fit", "sleeves", "collar", "pack", "edgeAi"].some((k) => next[k] !== design[k]);
       design = { ...next };
       if (rebuild) build();
       else { tint(); paint(); }

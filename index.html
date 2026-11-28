@@ -30,6 +30,7 @@
         <symbol id="i-run" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M7 21l3.5-6.5L14 17v4M5 12l3.5-3h4.5l3 3.5 3 .5M10.5 14.5 12 9"/></symbol>
         <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></symbol>
         <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol>
+        <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
         <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8.5 3.5 4 6 2.5 10l3 1.5V20.5h13V11.5l3-1.5L20 6l-4.5-2.5c-.6 1.6-2 2.5-3.5 2.5s-2.9-.9-3.5-2.5z"/></symbol>
         <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16"/></symbol>
         <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 1.5M9.5 3h5M18.5 6.5l1.2-1.2"/></symbol>
@@ -725,6 +726,13 @@
               <div class="opt"><span class="opt-label">Size</span><div class="seg-group" id="sh-size" role="radiogroup" aria-label="Size"></div>
                 <p class="hint">Compression fit keeps the ECG electrodes on the skin while running. Take your usual size.</p></div>
               <div class="opt"><span class="opt-label">Sensors</span><div class="packs" id="sh-packs" role="radiogroup" aria-label="Sensor pack"></div></div>
+              <div class="opt"><span class="opt-label">Where the AI runs</span>
+                <button type="button" id="sh-edge" class="edge" role="switch" aria-checked="false" aria-describedby="sh-edge-note">
+                  <span class="edge-head"><span class="edge-title"><svg aria-hidden="true"><use href="#i-chip" /></svg><strong>On-shirt AI</strong></span><span class="edge-price" id="sh-edge-price"></span><span class="edge-switch" aria-hidden="true"></span></span>
+                  <span class="edge-text">The heart-rhythm checks and the coach run on a chip inside the shirt. Your ECG and sensor data stay on the shirt and are not sent to the cloud for analysis.</span>
+                  <ul id="sh-edge-parts"></ul>
+                </button>
+                <p id="sh-edge-note" class="hint">Without it, the analysis runs on your phone (Gemini Nano) when it can, and in the cloud otherwise.</p></div>
               <div class="opt"><span class="opt-label">Print on the back</span>
                 <div class="grid-2 print-row">
                   <div><label for="sh-name">Name <span class="muted">(+30)</span></label><input id="sh-name" maxlength="12" placeholder="AMIRA" autocomplete="off" /></div>

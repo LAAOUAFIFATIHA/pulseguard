@@ -803,5 +803,8 @@ test("orders: owner sends a correctly priced order, can only cancel it", async (
   await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "delivered" }));
   await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "cancelled", total: 1 }));
   await assertSucceeds(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "cancelled" }));
-  await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "received" }));
+  await assertFails(updateDoc(doc(buyer, "users/alice/orders/o1"), { status: "received" }));  // on-shirt AI adds 450; orders without the field still count as "no"
+  await assertSucceeds(setDoc(doc(buyer, "users/alice/orders/o8"), order({ design: { ...design, edgeAi: true }, unitPrice: 1320, shipping: 0, total: 1320 })));
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o9"), order({ design: { ...design, edgeAi: true }, shipping: 30, total: 900 })));
+  await assertFails(setDoc(doc(buyer, "users/alice/orders/o10"), order({ design: { ...design, edgeAi: "yes" }, shipping: 30, total: 900 })));
 });

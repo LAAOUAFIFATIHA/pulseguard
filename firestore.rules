@@ -31,7 +31,7 @@ service cloud.firestore {
     // Same prices as src/order.js (MAD).
     function shirtDesign(d) {
       return d is map
-        && d.keys().hasOnly(['color', 'accent', 'size', 'fit', 'sleeves', 'collar', 'pack', 'name', 'number', 'logo'])
+        && d.keys().hasOnly(['color', 'accent', 'size', 'fit', 'sleeves', 'collar', 'pack', 'name', 'number', 'logo', 'edgeAi'])
         && d.keys().hasAll(['color', 'accent', 'size', 'fit', 'sleeves', 'collar', 'pack', 'name', 'number', 'logo'])
         && d.color is string && d.color.matches('^#[0-9a-f]{6}$')
         && d.accent is string && d.accent.matches('^#[0-9a-f]{6}$')
@@ -42,11 +42,13 @@ service cloud.firestore {
         && d.pack in ['essential', 'sport', 'pro']
         && d.name is string && d.name.matches("^[A-Z0-9 .'-]{0,12}$")
         && (d.number == null || (d.number is int && d.number >= 0 && d.number <= 99))
-        && d.logo is bool;
+        && d.logo is bool
+        && d.get('edgeAi', false) is bool;
     }
     function shirtPrice(d) {
       return 590 + {'essential': 0, 'sport': 190, 'pro': 390}[d.pack]
-        + (d.sleeves == 'long' ? 40 : 0) + (d.name.size() > 0 ? 30 : 0) + (d.number != null ? 20 : 0);
+        + (d.sleeves == 'long' ? 40 : 0) + (d.name.size() > 0 ? 30 : 0) + (d.number != null ? 20 : 0)
+        + (d.get('edgeAi', false) ? 450 : 0);
     }
     function validOrder(o) {
       return o.keys().hasOnly(['design', 'quantity', 'unitPrice', 'shipping', 'total', 'currency', 'delivery', 'note', 'email', 'status', 'createdAt'])
