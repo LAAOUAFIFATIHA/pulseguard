@@ -119,7 +119,9 @@ This adds 8 demo runners (handles `demo_…`, marked **Demo** in the feed) with 
 - Options: shirt colour and trim colour (8 + 6 presets or any colour), round or V-neck, sleeveless, short or long sleeves, compression, regular or loose fit, sizes XS to XXL, sensor pack (Essential, Sport, Pro), a name and number printed on the back, and the chest logo. The draft is kept in the browser.
 - **On-shirt AI** (+450 MAD): adds an STM32N6 module with a neural processor and a 1500 mAh battery, so the heart-rhythm checks and the coach run on the shirt and the ECG and sensor data are not sent to the cloud for analysis. Without it, analysis runs on the phone (Gemini Nano) or in the cloud. This is an order option only: the app does not yet talk to such a module.
 - The price updates live (Moroccan dirhams, delivery 30 MAD, free from 1000 MAD). **Order this shirt** asks for name, phone and delivery address, then saves the order in `users/{uid}/orders`. The rules recompute the price, so a changed page can't send a wrong total. **Nothing is paid in the app**: the team calls to confirm, then payment is on delivery.
-- **My orders** shows the status live. The buyer can cancel while it is still *Received*. The PulseGuard team reads orders in the Firebase console (collection group `orders`) and moves the status on: `confirmed`, `making`, `shipped`, `delivered`.
+- **My orders** shows the status live. The buyer can cancel while it is still *Received*. The team moves the status on in the Firebase console: `confirmed`, `making`, `shipped`, `delivered`.
+- **Orders in Excel** for the team: `npm run orders:excel` writes `orders/commandes-pulseguard.xlsx` (sheet *Commandes*: one line per order with customer, address, design, colours and prices; sheet *Résumé*: totals by status and pack). `npm run orders:watch` stays open and rewrites the file at each new or changed order (with a beep for a new one); if the file is open in Excel, a dated copy is written instead. For the real project, put a service account key in `serviceAccount.json` (Firebase console > Project settings > Service accounts; git-ignored). Add `-- --emulator` to use the local test data. The `orders/` folder is git-ignored because it holds names, phones and addresses.
+- Market study: [docs/BENCHMARK.md](docs/BENCHMARK.md) (in French).
 - The editable hardware layout for the team is in `hardware/smart-shirt-designer.html`.
 
 ### Discover and premium teams
@@ -306,6 +308,7 @@ src/planui.js         Plan a run page and live mode
 src/order.js          shirt options, prices and delivery checks (pure)
 src/shop.js           Smart shirt page: customiser, order form, my orders
 src/shirt3d.js        3D shirt preview (Three.js, lazy-loaded)
+scripts/orders-excel.mjs  orders to Excel for the team (once or --watch)
 src/run.js            distance and pace
 scripts/seed-demo.mjs demo runners for the emulators
 src/social.js         handles, connections, search helpers

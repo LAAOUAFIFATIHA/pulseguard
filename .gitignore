@@ -45,3 +45,6 @@ firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
 serviceAccount*.json
+
+# Orders exported to Excel (names, phones, addresses)
+orders/

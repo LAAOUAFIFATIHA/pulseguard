@@ -11,10 +11,14 @@
     "deploy": "npm test && vite build && firebase deploy --only hosting",
     "test:rules": "firebase emulators:exec --only firestore --project demo-pulseguard \"node --test test/rules/firestore.rules.test.mjs\"",
     "emulators": "firebase emulators:start --only auth,firestore --project pulseguard-792bd",
-    "seed:demo": "node scripts/seed-demo.mjs"
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "orders:excel": "node scripts/orders-excel.mjs",
+    "orders:watch": "node scripts/orders-excel.mjs --watch"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "exceljs": "4.4.0",
+    "firebase-admin": "13.4.0",
     "vite": "^8.3.6"
   },
   "dependencies": {
