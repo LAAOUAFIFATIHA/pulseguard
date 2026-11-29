@@ -48,3 +48,6 @@ serviceAccount*.json
 
 # Orders exported to Excel (names, phones, addresses)
 orders/
+
+# Demo video (uploaded to YouTube, too big for git)
+demo-video/
