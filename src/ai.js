@@ -189,8 +189,19 @@ export const planModel = getGenerativeModel(ai, {
   onDeviceParams: { promptOptions: { responseConstraint: PLAN_JSON_SCHEMA } },
 });
 /** Asks the AI for a plan; returns { plan, source } or throws. */
+// Not streamed: a JSON answer is only usable once complete, and reading a
+// structured answer in one piece avoids stream parse errors. One retry.
 export async function aiPlan(prompt) {
-  const res = await run(planModel, prompt);
-  const plan = JSON.parse(res.text.replace(/^```(json)?|```$/g, "").trim());
-  return { plan, source: res.source };
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { response } = await planModel.generateContent(prompt);
+      const plan = JSON.parse(response.text().replace(/^```(json)?|```$/g, "").trim());
+      return { plan, source: response.inferenceSource };
+    } catch (err) {
+      lastError = err;
+      console.warn(`AI plan attempt ${attempt + 1} failed:`, err?.message ?? err);
+    }
+  }
+  throw lastError;
 }
