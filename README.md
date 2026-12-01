@@ -2,6 +2,8 @@
 
 PulseGuard is a heart-monitoring and coaching web app for athletes and teams, built for the **#BuildHybridAI 2026** hackathon. A smart shirt (simulated for now) streams heart rate, ECG, skin temperature, humidity and movement. Threshold rules detect problems, **Firebase AI Logic hybrid inference** explains them (Gemini Nano on the device when possible, Gemini in the cloud otherwise), and teammates are warned when someone is in trouble.
 
+**Live app:** https://pulseguard-792bd.web.app · **License:** [Apache-2.0](LICENSE)
+
 > **PulseGuard is a demo, not a medical device.** It cannot diagnose. "No warning signs" only means that no rule was triggered. In an emergency, call emergency services.
 
 ## Contents
